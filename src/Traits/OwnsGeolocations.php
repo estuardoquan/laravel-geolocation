@@ -1,8 +1,8 @@
 <?php
 
-namespace EQ\LaravelGeolocation\Traits;
+namespace EQ\Laravel\Geolocation\Traits;
 
-use EQ\LaravelGeolocation\GeolocationRegistrar;
+use EQ\Laravel\Geolocation\GeolocationRegistrar;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 

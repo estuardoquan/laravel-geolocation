@@ -1,6 +1,6 @@
 <?php
 
-namespace EQ\LaravelGeolocation\Exceptions;
+namespace EQ\Laravel\Geolocation\Exceptions;
 
 use InvalidArgumentException;
 

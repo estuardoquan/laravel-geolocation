@@ -1,6 +1,6 @@
 <?php
 
-namespace EQ\LaravelGeolocation\Tests\TestModels;
+namespace EQ\Laravel\Geolocation\Tests\TestModels;
 
 use Illuminate\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;

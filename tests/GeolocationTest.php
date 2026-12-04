@@ -1,11 +1,11 @@
 <?php
 
-namespace EQ\LaravelGeolocation\Tests;
+namespace EQ\Laravel\Geolocation\Tests;
 
 use PHPUnit\Framework\Attributes\Test;
-use EQ\LaravelGeolocation\Contracts\Geolocation;
-use EQ\LaravelGeolocation\Exceptions\GeolocationAlreadyExists;
-use EQ\LaravelGeolocation\Tests\TestModels\User;
+use EQ\Laravel\Geolocation\Contracts\Geolocation;
+use EQ\Laravel\Geolocation\Exceptions\GeolocationAlreadyExists;
+use EQ\Laravel\Geolocation\Tests\TestModels\User;
 
 class GeolocationTest extends TestCase
 {

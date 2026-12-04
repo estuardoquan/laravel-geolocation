@@ -1,6 +1,6 @@
 <?php
 
-namespace EQ\LaravelGeolocation\Tests;
+namespace EQ\Laravel\Geolocation\Tests;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
@@ -11,12 +11,12 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Orchestra\Testbench\TestCase as Orchestra;
-use EQ\LaravelGeolocation\Contracts\Geolocation;
-use EQ\LaravelGeolocation\GeolocationServiceProvider;
-// use EQ\LaravelGeolocation\Exceptions\UnauthorizedException;
-use EQ\LaravelGeolocation\GeolocationRegistrar;
-use EQ\LaravelGeolocation\Tests\TestModels\User;
-use EQ\LaravelGeolocation\Tests\TestModels\Model as TestModel;
+use EQ\Laravel\Geolocation\Contracts\Geolocation;
+use EQ\Laravel\Geolocation\GeolocationServiceProvider;
+// use EQ\Laravel\Geolocation\Exceptions\UnauthorizedException;
+use EQ\Laravel\Geolocation\GeolocationRegistrar;
+use EQ\Laravel\Geolocation\Tests\TestModels\User;
+use EQ\Laravel\Geolocation\Tests\TestModels\Model as TestModel;
 
 abstract class TestCase extends Orchestra
 {
@@ -86,7 +86,7 @@ abstract class TestCase extends Orchestra
         ]);
 
         if ($this->useCustomModels) {
-            $app['config']->set('locations.models.location', \EQ\LaravelGeolocation\Tests\TestModels\Geolocation::class);
+            $app['config']->set('locations.models.location', \EQ\Laravel\Geolocation\Tests\TestModels\Geolocation::class);
         }
 
         $app['config']->set('cache.prefix', 'eq_geolocation_tests---');

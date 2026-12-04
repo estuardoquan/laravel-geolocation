@@ -9,10 +9,10 @@ return [
          * is often just the "Geolocation" model but you may use whatever you like.
          *
          * The model you want to use as the "Geolocation" model needs to implement the
-         * `EQ\LaravelGeolocation\Contracts\Geolocation` contract.
+         * `EQ\Laravel\Geolocation\Contracts\Geolocation` contract.
          */
 
-        'geolocation' => \EQ\LaravelGeolocation\Models\Geolocation::class,
+        'geolocation' => \EQ\Laravel\Geolocation\Models\Geolocation::class,
     ],
     'table_names' => [
 
@@ -65,8 +65,8 @@ return [
 
     /*
      * Events will fire when a geolocation is assigned/unassigned:
-     * \EQ\Geolocation\Events\GeolocationAttached
-     * \EQ\Geolocation\Events\GeolocationDetached
+     * \EQ\Laravel\Geolocation\Events\GeolocationAttached
+     * \EQ\Laravel\Geolocation\Events\GeolocationDetached
      *
      * To enable, set to true, and then create listeners to watch these events.
      */

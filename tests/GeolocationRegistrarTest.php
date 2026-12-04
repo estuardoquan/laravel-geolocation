@@ -1,12 +1,12 @@
 <?php
 
-namespace EQ\LaravelGeolocation\Tests;
+namespace EQ\Laravel\Geolocation\Tests;
 
-use EQ\LaravelGeolocation\Contracts\Geolocation as GeolocationContract;
+use EQ\Laravel\Geolocation\Contracts\Geolocation as GeolocationContract;
 use PHPUnit\Framework\Attributes\Test;
-use EQ\LaravelGeolocation\GeolocationRegistrar;
-use EQ\LaravelGeolocation\Models\Geolocation;
-use EQ\LaravelGeolocation\Tests\TestModels\Geolocation as TestGeolocation;
+use EQ\Laravel\Geolocation\GeolocationRegistrar;
+use EQ\Laravel\Geolocation\Models\Geolocation;
+use EQ\Laravel\Geolocation\Tests\TestModels\Geolocation as TestGeolocation;
 
 class GeolocationRegistrarTest extends TestCase
 {

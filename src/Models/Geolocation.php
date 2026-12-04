@@ -1,12 +1,12 @@
 <?php
 
-namespace EQ\LaravelGeolocation\Models;
+namespace EQ\Laravel\Geolocation\Models;
 
-use EQ\LaravelGeolocation\Contracts\Geolocation as GeolocationContract;
-use EQ\LaravelGeolocation\Exceptions\GeolocationAlreadyExists;
-use EQ\LaravelGeolocation\Exceptions\GeolocationDoesNotExist;
-use EQ\LaravelGeolocation\GeolocationRegistrar;
-use EQ\LaravelGeolocation\Traits\RefreshesGeolocationCache;
+use EQ\Laravel\Geolocation\Contracts\Geolocation as GeolocationContract;
+use EQ\Laravel\Geolocation\Exceptions\GeolocationAlreadyExists;
+use EQ\Laravel\Geolocation\Exceptions\GeolocationDoesNotExist;
+use EQ\Laravel\Geolocation\GeolocationRegistrar;
+use EQ\Laravel\Geolocation\Traits\RefreshesGeolocationCache;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;

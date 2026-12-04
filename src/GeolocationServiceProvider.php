@@ -1,8 +1,8 @@
 <?php
 
-namespace EQ\LaravelGeolocation;
+namespace EQ\Laravel\Geolocation;
 
-use EQ\LaravelGeolocation\Contracts\Geolocation as GeolocationContract;
+use EQ\Laravel\Geolocation\Contracts\Geolocation as GeolocationContract;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Collection;
 use Illuminate\Support\ServiceProvider;

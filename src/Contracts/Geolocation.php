@@ -1,6 +1,6 @@
 <?php
 
-namespace EQ\LaravelGeolocation\Contracts;
+namespace EQ\Laravel\Geolocation\Contracts;
 
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
@@ -15,9 +15,9 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property string $state
  * @property string $zipcode
  *
- * @mixin \EQ\LaravelGeolocation\Models\Geolocation
+ * @mixin \EQ\Laravel\Geolocation\Models\Geolocation
  *
- * @phpstan-require-extends \EQ\LaravelGeolocation\Models\Geolocation
+ * @phpstan-require-extends \EQ\Laravel\Geolocation\Models\Geolocation
  */
 interface Geolocation
 {

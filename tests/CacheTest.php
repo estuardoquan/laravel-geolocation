@@ -1,14 +1,14 @@
 <?php
 
-namespace EQ\LaravelGeolocation\Tests;
+namespace EQ\Laravel\Geolocation\Tests;
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
-use EQ\LaravelGeolocation\Contracts\Geolocation;
-use EQ\LaravelGeolocation\Exceptions\GeolocationDoesNotExist;
-use EQ\LaravelGeolocation\GeolocationRegistrar;
-use EQ\LaravelGeolocation\Tests\TestModels\User;
+use EQ\Laravel\Geolocation\Contracts\Geolocation;
+use EQ\Laravel\Geolocation\Exceptions\GeolocationDoesNotExist;
+use EQ\Laravel\Geolocation\GeolocationRegistrar;
+use EQ\Laravel\Geolocation\Tests\TestModels\User;
 
 class CacheTest extends TestCase
 {

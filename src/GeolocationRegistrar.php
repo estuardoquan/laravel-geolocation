@@ -1,8 +1,8 @@
 <?php
 
-namespace EQ\LaravelGeolocation;
+namespace EQ\Laravel\Geolocation;
 
-use EQ\LaravelGeolocation\Contracts\Geolocation;
+use EQ\Laravel\Geolocation\Contracts\Geolocation;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Store;

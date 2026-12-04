@@ -6,7 +6,7 @@
 	},
     "autoload": {
 		"psr-4": {
-			"EQ\\LaravelGeolocation\\": "src/"
+			"EQ\\Laravel\\Geolocation\\": "src/"
 		},
 		"files": [
 			"src/helpers.php"
@@ -14,13 +14,13 @@
 	},
 	"autoload-dev": {
 		"psr-4": {
-			"EQ\\LaravelGeolocation\\Tests\\": "tests/"
+			"EQ\\Laravel\\Geolocation\\Tests\\": "tests/"
 		}
 	},
 	"extra": {
 		"laravel": {
 			"providers": [
-				"EQ\\LaravelGeolocation\\Providers\\GeolocationServiceProvider"
+				"EQ\\Laravel\\Geolocation\\Providers\\GeolocationServiceProvider"
 			],
 			"aliases": {}
 		}

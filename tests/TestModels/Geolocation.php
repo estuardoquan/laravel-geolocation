@@ -1,11 +1,11 @@
 <?php
 
-namespace EQ\LaravelGeolocation\Tests\TestModels;
+namespace EQ\Laravel\Geolocation\Tests\TestModels;
 
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
-class Geolocation extends \EQ\LaravelGeolocation\Models\Geolocation
+class Geolocation extends \EQ\Laravel\Geolocation\Models\Geolocation
 {
     use SoftDeletes;
 

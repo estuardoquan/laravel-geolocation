@@ -1,8 +1,8 @@
 <?php
 
-namespace EQ\LaravelGeolocation\Tests\TestModels;
+namespace EQ\Laravel\Geolocation\Tests\TestModels;
 
-use EQ\LaravelGeolocation\Traits\HasGeolocations;
+use EQ\Laravel\Geolocation\Traits\HasGeolocations;
 
 class Model extends ModelWithoutHasGeolocations
 {
