@@ -1,6 +1,6 @@
 <?php
 
-namespace EQ\Laravel\Geolocation\Http\Requests\Settings;
+namespace EQ\Laravel\Geolocation\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 

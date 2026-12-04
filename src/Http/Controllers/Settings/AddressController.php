@@ -3,7 +3,7 @@
 namespace EQ\Laravel\Geolocation\Http\Controllers\Settings;
 
 use EQ\Laravel\Geolocation\Http\Controllers\Controller;
-use EQ\Laravel\Geolocation\Http\Requests\Settings\AddressStoreRequest;
+use EQ\Laravel\Geolocation\Http\Requests\AddressStoreRequest;
 use Inertia\Inertia;
 use Inertia\Response;
 
