@@ -11,10 +11,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Orchestra\Testbench\TestCase as Orchestra;
-use EQ\Laravel\Geolocation\Contracts\Geolocation;
+use EQ\Laravel\Geolocation\Contracts\Address;
 use EQ\Laravel\Geolocation\GeolocationServiceProvider;
 // use EQ\Laravel\Geolocation\Exceptions\UnauthorizedException;
-use EQ\Laravel\Geolocation\GeolocationRegistrar;
+use EQ\Laravel\Geolocation\AddressRegistrar;
 use EQ\Laravel\Geolocation\Tests\TestModels\User;
 use EQ\Laravel\Geolocation\Tests\TestModels\Model as TestModel;
 
@@ -24,7 +24,7 @@ abstract class TestCase extends Orchestra
 
     protected TestModel $testModel;
 
-    protected Geolocation|Model $testUserGeolocation;
+    protected Address|Model $testUserAddress;
 
     protected bool $useCustomModels = false;
 
@@ -43,7 +43,7 @@ abstract class TestCase extends Orchestra
         // Note: this also flushes the cache from within the migration
         $this->setUpDatabase($this->app);
 
-        $this->setUpBaseTestGeolocations($this->app);
+        $this->setUpBaseTestAddresses($this->app);
 
         // $this->setUpRoutes();
     }
@@ -76,7 +76,7 @@ abstract class TestCase extends Orchestra
 
         $app['config']->set('geolocation.column_names.owner_morph_key', 'model_test_id');
         $app['config']->set('geolocation.column_names.model_morph_key', 'model_test_id');
-        $app['config']->set('geolocation.column_names.geolocation_pivot_key', 'geolocation_test_id');
+        $app['config']->set('geolocation.column_names.address_pivot_key', 'address_test_id');
 
         $app['config']->set('database.default', 'sqlite');
         $app['config']->set('database.connections.sqlite', [
@@ -86,7 +86,7 @@ abstract class TestCase extends Orchestra
         ]);
 
         if ($this->useCustomModels) {
-            $app['config']->set('locations.models.location', \EQ\Laravel\Geolocation\Tests\TestModels\Geolocation::class);
+            $app['config']->set('locations.models.location', \EQ\Laravel\Geolocation\Tests\TestModels\Address::class);
         }
 
         $app['config']->set('cache.prefix', 'eq_geolocation_tests---');
@@ -121,7 +121,7 @@ abstract class TestCase extends Orchestra
 
         if (
             Cache::getStore() instanceof \Illuminate\Cache\DatabaseStore ||
-            $app[GeolocationRegistrar::class]->getCacheStore() instanceof \Illuminate\Cache\DatabaseStore
+            $app[AddressRegistrar::class]->getCacheStore() instanceof \Illuminate\Cache\DatabaseStore
         ) {
             $this->createCacheTable();
         }
@@ -131,7 +131,7 @@ abstract class TestCase extends Orchestra
         } else {
             self::$customMigration->up();
 
-            $schema->table(config('geolocation.table_names.geolocations'), function (Blueprint $table) {
+            $schema->table(config('geolocation.table_names.addresses'), function (Blueprint $table) {
                 $table->softDeletes();
             });
         }
@@ -145,9 +145,9 @@ abstract class TestCase extends Orchestra
      *
      * @param  \Illuminate\Foundation\Application  $app
      */
-    protected function setUpBaseTestGeolocations($app): void
+    protected function setUpBaseTestAddresses($app): void
     {
-        $this->testUserGeolocation =  $app[Geolocation::class]->make([
+        $this->testUserAddress =  $app[Address::class]->make([
             'city' => 'city',
             'country' => 'country',
             'latitude' => 0.1,
@@ -161,39 +161,39 @@ abstract class TestCase extends Orchestra
             // config('geolocation.column_names.owner_morph_key') => $this->testUser->getKey(),
         ]);
 
-        $this->testUserGeolocation->owner()->associate($this->testUser);
+        $this->testUserAddress->owner()->associate($this->testUser);
 
-        $this->testUserGeolocation->save();
+        $this->testUserAddress->save();
     }
 
     private function prepareMigration()
     {
         $migration = str_replace(
             [
-                '(\'id\'); // geolocation id',
-                'references(\'id\') // geolocation id',
+                '(\'id\'); // address id',
+                'references(\'id\') // address id',
                 'bigIncrements',
-                'unsignedBigInteger($pivotGeolocation)',
+                'unsignedBigInteger($pivotAddress)',
             ],
             [
-                '(\'geolocation_test_id\');',
-                'references(\'geolocation_test_id\')',
+                '(\'address_test_id\');',
+                'references(\'address_test_id\')',
                 'uuid',
-                'uuid($pivotGeolocation)->nullable(false)',
+                'uuid($pivotAddress)->nullable(false)',
             ],
-            file_get_contents(__DIR__ . '/../database/migrations/create_geolocations_tables.php')
+            file_get_contents(__DIR__ . '/../database/migrations/create_addresses_tables.php')
         );
 
-        file_put_contents(__DIR__ . '/CreateGeolocationCustomTables.php', $migration);
+        file_put_contents(__DIR__ . '/CreateAddressCustomTables.php', $migration);
 
-        self::$migration = require __DIR__ . '/../database/migrations/create_geolocations_tables.php';
+        self::$migration = require __DIR__ . '/../database/migrations/create_addresses_tables.php';
 
-        self::$customMigration = require __DIR__ . '/CreateGeolocationCustomTables.php';
+        self::$customMigration = require __DIR__ . '/CreateAddressCustomTables.php';
     }
 
-    protected function reloadGeolocations()
+    protected function reloadAddresses()
     {
-        app(GeolocationRegistrar::class)->forgetCachedGeolocations();
+        app(AddressRegistrar::class)->forgetCachedAddresses();
     }
 
     public function createCacheTable()

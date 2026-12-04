@@ -4,33 +4,33 @@ return [
     'models' => [
 
         /*
-         * When using the "HasGeolocations" trait from this package, we need to know which
-         * Eloquent model should be used to retrieve your geolocations. Of course, it
-         * is often just the "Geolocation" model but you may use whatever you like.
+         * When using the "HasAddresses" trait from this package, we need to know which
+         * Eloquent model should be used to retrieve your addresses. Of course, it
+         * is often just the "Address" model but you may use whatever you like.
          *
-         * The model you want to use as the "Geolocation" model needs to implement the
-         * `EQ\Laravel\Geolocation\Contracts\Geolocation` contract.
+         * The model you want to use as the "Address" model needs to implement the
+         * `EQ\Laravel\Geolocation\Contracts\Address` contract.
          */
 
-        'geolocation' => \EQ\Laravel\Geolocation\Models\Geolocation::class,
+        'address' => \EQ\Laravel\Geolocation\Models\Address::class,
     ],
     'table_names' => [
 
         /*
-         * When using the "HasGeolocations" trait from this package, we need to know which
-         * table should be used to retrieve your geolocations. We have chosen a basic
+         * When using the "HasAddresses" trait from this package, we need to know which
+         * table should be used to retrieve your addresses. We have chosen a basic
          * default value but you may easily change it to any table you like.
          */
 
-        'geolocations' => 'geolocations',
+        'addresses' => 'addresses',
 
         /*
-         * When using the "HasGeolocations" trait from this package, we need to know which
-         * table should be used to retrieve your models geolocations. We have chosen a
+         * When using the "HasAddresses" trait from this package, we need to know which
+         * table should be used to retrieve your models addresses. We have chosen a
          * basic default value but you may easily change it to any table you like.
          */
 
-        'model_has_geolocations' => 'model_has_geolocations',
+        'model_has_addresses' => 'model_has_addresses',
     ],
     'column_names' => [
 
@@ -48,7 +48,7 @@ return [
          * Change this if you want to name the related pivots other than defaults
          */
 
-        'geolocation_pivot_key' => null, // default 'geolocation_id',
+        'address_pivot_key' => null, // default 'address_id',
 
 
 
@@ -64,9 +64,9 @@ return [
     ],
 
     /*
-     * Events will fire when a geolocation is assigned/unassigned:
-     * \EQ\Laravel\Geolocation\Events\GeolocationAttached
-     * \EQ\Laravel\Geolocation\Events\GeolocationDetached
+     * Events will fire when an address is assigned/unassigned:
+     * \EQ\Laravel\Geolocation\Events\AddressAttached
+     * \EQ\Laravel\Geolocation\Events\AddressDetached
      *
      * To enable, set to true, and then create listeners to watch these events.
      */
@@ -78,20 +78,20 @@ return [
     'cache' => [
 
         /*
-         * By default all geolocations are cached for 24 hours to speed up performance.
-         * When geolocations are updated the cache is flushed automatically.
+         * By default all addresses are cached for 24 hours to speed up performance.
+         * When addresses are updated the cache is flushed automatically.
          */
 
         'expiration_time' => \DateInterval::createFromDateString('24 hours'),
 
         /*
-         * The cache key used to store all geolocations.
+         * The cache key used to store all addresses.
          */
 
         'key' => 'estuardoquan.geolocations.cache',
 
         /*
-         * You may optionally indicate a specific cache driver to use for geolocation caching
+         * You may optionally indicate a specific cache driver to use for address caching
          * using any of the `store` drivers listed in the cache.php config
          * file. Using 'default' here means to use the `default` set in cache.php.
          */

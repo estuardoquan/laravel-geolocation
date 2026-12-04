@@ -2,23 +2,23 @@
 
 namespace EQ\Laravel\Geolocation;
 
-use EQ\Laravel\Geolocation\Contracts\Geolocation;
+use EQ\Laravel\Geolocation\Contracts\Address;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Cache\Store;
 use Illuminate\Database\Eloquent\Collection;
 
-class GeolocationRegistrar
+class AddressRegistrar
 {
     protected Repository $cache;
 
     protected CacheManager $cacheManager;
 
-    protected string $geolocationClass;
+    protected string $addressClass;
 
-    protected Collection|array|null $geolocations;
+    protected Collection|array|null $addresses;
 
-    public string $pivotGeolocation;
+    public string $pivotAddress;
 
     public \DateInterval|int $cacheExpirationTime;
 
@@ -29,11 +29,11 @@ class GeolocationRegistrar
     private array $except = [];
 
     /**
-     * GeolocationRegistrar constructor.
+     * AddressRegistrar constructor.
      */
     public function __construct(CacheManager $cacheManager)
     {
-        $this->geolocationClass = config('geolocation.models.geolocation');
+        $this->addressClass = config('geolocation.models.address');
 
         $this->cacheManager = $cacheManager;
 
@@ -47,8 +47,8 @@ class GeolocationRegistrar
 
         $this->cacheKey = config('geolocation.cache.key');
 
-        $this->pivotGeolocation = config('geolocation.column_names.geolocation_pivot_key')
-            ?: 'geolocation_id';
+        $this->pivotAddress = config('geolocation.column_names.address_pivot_key')
+            ?: 'address_id';
 
         $this->cache = $this->getCacheStoreFromConfig();
     }
@@ -75,59 +75,59 @@ class GeolocationRegistrar
     /**
      * Flush the cache.
      */
-    public function forgetCachedGeolocations(): bool
+    public function forgetCachedAddresses(): bool
     {
-        $this->clearGeolocationsCollection();
+        $this->clearAddressesCollection();
 
         return $this->cache->forget($this->cacheKey);
     }
 
     /**
-     * Clear already-loaded geolocations collection.
+     * Clear already-loaded addresses collection.
      * This is only intended to be called by the GeolocationServiceProvider on boot,
      * so that long-running instances like Octane or Swoole don't keep old data in memory.
      */
-    public function clearGeolocationsCollection(): void
+    public function clearAddressesCollection(): void
     {
-        $this->geolocations = null;
+        $this->addresses = null;
     }
 
     /**
      * Load locations from cache
      * And turns locations array into a \Illuminate\Database\Eloquent\Collection
      */
-    private function loadGeolocations(): void
+    private function loadAddresses(): void
     {
-        if ($this->geolocations ?? null) {
+        if ($this->addresses ?? null) {
             return;
         }
 
-        $this->geolocations = $this->cache->remember(
+        $this->addresses = $this->cache->remember(
             $this->cacheKey,
             $this->cacheExpirationTime,
-            fn() => $this->getSerializedGeolocationsForCache()
+            fn() => $this->getSerializedAddressesForCache()
         );
 
-        $this->alias = $this->geolocations['alias'];
+        $this->alias = $this->addresses['alias'];
 
-        $this->geolocations = $this->getHydratedGeolocationsCollection();
+        $this->addresses = $this->getHydratedAddressesCollection();
 
         $this->alias = $this->except = [];
     }
 
     /**
-     * Get the geolocations based on the passed params.
+     * Get the addresses based on the passed params.
      */
-    public function getGeolocations(array $params = [], bool $onlyOne = false): Collection
+    public function getAddresses(array $params = [], bool $onlyOne = false): Collection
     {
-        $this->loadGeolocations();
+        $this->loadAddresses();
 
         $method = $onlyOne ? 'first' : 'filter';
 
-        $geolocations = $this->geolocations->{$method}(
-            static function ($geolocation) use ($params) {
+        $addresses = $this->addresses->{$method}(
+            static function ($address) use ($params) {
                 foreach ($params as $attr => $value) {
-                    if ($geolocation->getAttribute($attr) != $value) {
+                    if ($address->getAttribute($attr) != $value) {
                         return false;
                     }
                 }
@@ -137,26 +137,26 @@ class GeolocationRegistrar
         );
 
         if ($onlyOne) {
-            $geolocations = new Collection($geolocations ? [$geolocations] : []);
+            $addresses = new Collection($addresses ? [$addresses] : []);
         }
 
-        return $geolocations;
+        return $addresses;
     }
 
-    public function setGeolocationClass($geolocationClass)
+    public function setAddressClass($addressClass)
     {
-        $this->geolocationClass = $geolocationClass;
+        $this->addressClass = $addressClass;
 
-        config()->set('geolocation.models.geolocation', $geolocationClass);
+        config()->set('geolocation.models.address', $addressClass);
 
-        app()->bind(Geolocation::class, $geolocationClass);
+        app()->bind(Address::class, $addressClass);
 
         return $this;
     }
 
-    public function getGeolocationClass(): string
+    public function getAddressClass(): string
     {
-        return $this->geolocationClass;
+        return $this->addressClass;
     }
 
     public function getCacheRepository(): Repository
@@ -169,9 +169,9 @@ class GeolocationRegistrar
         return $this->cache->getStore();
     }
 
-    protected function getGeolocation(): Collection
+    protected function getAddress(): Collection
     {
-        return $this->geolocationClass::select()->get();
+        return $this->addressClass::select()->get();
     }
 
     /**
@@ -207,7 +207,7 @@ class GeolocationRegistrar
     /*
      * Make the cache smaller using an array with only required fields
      */
-    private function getSerializedGeolocationsForCache(): array
+    private function getSerializedAddressesForCache(): array
     {
         $this->except = config('geolocation.cache.column_names_except', [
             'created_at',
@@ -215,26 +215,26 @@ class GeolocationRegistrar
             'deleted_at'
         ]);
 
-        $locations = $this->getGeolocation()
-            ->map(function ($geolocation) {
+        $locations = $this->getAddress()
+            ->map(function ($address) {
                 if (!$this->alias) {
-                    $this->aliasModelFields($geolocation);
+                    $this->aliasModelFields($address);
                 }
 
-                return $this->aliasedArray($geolocation);
+                return $this->aliasedArray($address);
             })->all();
 
         return ['alias' => array_flip($this->alias)] + compact('locations');
     }
 
-    private function getHydratedGeolocationsCollection(): Collection
+    private function getHydratedAddressesCollection(): Collection
     {
-        $locationInstance = (new ($this->getGeolocationClass())())->newInstance([], true);
+        $locationInstance = (new ($this->getAddressClass())())->newInstance([], true);
 
         return Collection::make(array_map(
             fn($item) => (clone $locationInstance)
                 ->setRawAttributes($this->aliasedArray(array_diff_key($item, ['o' => 0])), true),
-            $this->geolocations['locations']
+            $this->addresses['locations']
         ));
     }
 

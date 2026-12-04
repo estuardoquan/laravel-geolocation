@@ -2,9 +2,9 @@
 
 namespace EQ\Laravel\Geolocation\Tests\TestModels;
 
-use EQ\Laravel\Geolocation\Traits\OwnsGeolocations;
+use EQ\Laravel\Geolocation\Traits\OwnsAddresses;
 
-class User extends UserWithoutOwnsGeolocations
+class User extends UserWithoutOwnsAddresses
 {
-    use OwnsGeolocations;
+    use OwnsAddresses;
 }

@@ -2,31 +2,31 @@
 
 namespace EQ\Laravel\Geolocation\Traits;
 
-use EQ\Laravel\Geolocation\GeolocationRegistrar;
+use EQ\Laravel\Geolocation\AddressRegistrar;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-trait HasGeolocations
+trait HasAddresses
 {
 
-    public static function bootHasGeolocations()
+    public static function bootHasAddresses()
     {
         static::deleting(function ($model) {
             if (method_exists($model, 'isForceDeleting') && ! $model->isForceDeleting()) {
                 return;
             }
 
-            $model->geolocations()->detach();
+            $model->addresses()->detach();
         });
     }
 
-    public function geolocations(): BelongsToMany
+    public function addresses(): BelongsToMany
     {
         return $this->morphToMany(
-            config('geolocation.models.geolocation'),
+            config('geolocation.models.address'),
             'model',
-            config('geolocation.table_names.model_has_geolocations'),
+            config('geolocation.table_names.model_has_addresses'),
             config('geolocation.column_names.model_morph_key'),
-            app(GeolocationRegistrar::class)->pivotGeolocation,
+            app(AddressRegistrar::class)->pivotAddress,
         );
     }
 }

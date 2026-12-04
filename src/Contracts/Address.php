@@ -15,22 +15,22 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property string $state
  * @property string $zipcode
  *
- * @mixin \EQ\Laravel\Geolocation\Models\Geolocation
+ * @mixin \EQ\Laravel\Geolocation\Models\Address
  *
- * @phpstan-require-extends \EQ\Laravel\Geolocation\Models\Geolocation
+ * @phpstan-require-extends \EQ\Laravel\Geolocation\Models\Address
  */
-interface Geolocation
+interface Address
 {
     public function owner(): MorphTo;
 
     /**
-     * Find a geolocation by its id.
+     * Find an address by its id.
      *
      */
     // public static function findById(int|string $id): self;
 
     /**
-     * Find or Create a geolocation by its name and guard name.
+     * Find or Create an address by its name and guard name.
      */
     // public static function findOrCreate(array $attributes): self;
 }

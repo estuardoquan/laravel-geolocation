@@ -2,9 +2,9 @@
 
 namespace EQ\Laravel\Geolocation\Tests\TestModels;
 
-use EQ\Laravel\Geolocation\Traits\HasGeolocations;
+use EQ\Laravel\Geolocation\Traits\HasAddresses;
 
-class Model extends ModelWithoutHasGeolocations
+class Model extends ModelWithoutHasAddresses
 {
-    use HasGeolocations;
+    use HasAddresses;
 }

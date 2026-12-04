@@ -2,7 +2,7 @@
 
 namespace EQ\Laravel\Geolocation;
 
-use EQ\Laravel\Geolocation\Contracts\Geolocation as GeolocationContract;
+use EQ\Laravel\Geolocation\Contracts\Address as AddressContract;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Collection;
 use Illuminate\Support\ServiceProvider;
@@ -25,7 +25,7 @@ class GeolocationServiceProvider extends ServiceProvider
 
         $this->registerModelBindings();
 
-        $this->app->singleton(GeolocationRegistrar::class);
+        $this->app->singleton(AddressRegistrar::class);
 
         // Load routes, migrations, or other resources if needed
         // $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
@@ -48,7 +48,7 @@ class GeolocationServiceProvider extends ServiceProvider
         ], 'geolocation-config');
 
         $this->publishes([
-            __DIR__ . '/../database/migrations/create_geolocations_tables.php' => $this->getMigrationFileName('create_geolocations_tables.php'),
+            __DIR__ . '/../database/migrations/create_addresses_tables.php' => $this->getMigrationFileName('create_addresses_tables.php'),
         ], 'geolocation-migrations');
     }
 
@@ -66,8 +66,8 @@ class GeolocationServiceProvider extends ServiceProvider
     protected function registerModelBindings(): void
     {
         $this->app->bind(
-            GeolocationContract::class,
-            fn($app) => $app->make($app->config['geolocation.models.geolocation'])
+            AddressContract::class,
+            fn($app) => $app->make($app->config['geolocation.models.address'])
         );
     }
 

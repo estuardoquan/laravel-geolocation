@@ -13,13 +13,13 @@ return new class extends Migration
     {
         $tableNames = config('geolocation.table_names');
         $columnNames = config('geolocation.column_names');
-        $pivotGeolocation = $columnNames['geolocation_pivot_key'] ?? 'geolocation_id';
+        $pivotAddress = $columnNames['address_pivot_key'] ?? 'address_id';
 
         throw_if(empty($tableNames), new Exception('Error: config/geolocation.php not loaded. Run [php artisan config:clear] and try again.'));
 
 
-        Schema::create($tableNames['geolocations'], function (Blueprint $table) use ($columnNames) {
-            $table->bigIncrements('id'); // geolocation id
+        Schema::create($tableNames['addresses'], function (Blueprint $table) use ($columnNames) {
+            $table->bigIncrements('id'); // address id
 
             $table->string('model_type');
             $table->unsignedBigInteger($columnNames['owner_morph_key']);
@@ -37,30 +37,30 @@ return new class extends Migration
 
             $table->timestamps();
 
-            $table->index([$columnNames['owner_morph_key'], 'model_type'], 'locations_model_id_model_type_index');
+            $table->index([$columnNames['owner_morph_key'], 'model_type'], 'addresses_model_id_model_type_index');
 
             $table->unique(
                 [$columnNames['owner_morph_key'], 'model_type', 'place_id'],
-                'geolocations_owner_type_place_unique'
+                'addresses_owner_type_place_unique'
             );
         });
 
-        Schema::create($tableNames['model_has_geolocations'], function (Blueprint $table) use ($columnNames, $pivotGeolocation, $tableNames) {
-            $table->unsignedBigInteger($pivotGeolocation);
+        Schema::create($tableNames['model_has_addresses'], function (Blueprint $table) use ($columnNames, $pivotAddress, $tableNames) {
+            $table->unsignedBigInteger($pivotAddress);
 
             $table->string('model_type');
             $table->unsignedBigInteger($columnNames['model_morph_key']);
 
-            $table->foreign($pivotGeolocation)
-                ->references('id') // geolocation id
-                ->on($tableNames['geolocations'])
+            $table->foreign($pivotAddress)
+                ->references('id') // address id
+                ->on($tableNames['addresses'])
                 ->cascadeOnDelete();
 
-            $table->index([$columnNames['model_morph_key'], 'model_type'], 'model_has_geolocations_model_id_model_type_index');
+            $table->index([$columnNames['model_morph_key'], 'model_type'], 'model_has_addresses_model_id_model_type_index');
 
             $table->primary(
-                [$pivotGeolocation, $columnNames['model_morph_key'], 'model_type'],
-                'model_has_geolocations_geolocation_model_type_primary'
+                [$pivotAddress, $columnNames['model_morph_key'], 'model_type'],
+                'model_has_addresses_address_model_type_primary'
             );
         });
 
@@ -82,7 +82,7 @@ return new class extends Migration
             throw new \Exception('Error: config/geolocation.php not found and defaults could not be merged. Please publish the package configuration before proceeding, or drop the tables manually.');
         }
 
-        Schema::dropIfExists($tableNames['model_has_geolocations']);
-        Schema::dropIfExists($tableNames['geolocations']);
+        Schema::dropIfExists($tableNames['model_has_addresses']);
+        Schema::dropIfExists($tableNames['addresses']);
     }
 };

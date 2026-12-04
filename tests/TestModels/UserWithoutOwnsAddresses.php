@@ -8,7 +8,7 @@ use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\Access\Authorizable;
 
-class UserWithoutOwnsGeolocations extends Model implements AuthenticatableContract, AuthorizableContract
+class UserWithoutOwnsAddresses extends Model implements AuthenticatableContract, AuthorizableContract
 {
     use Authenticatable,
         Authorizable;

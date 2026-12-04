@@ -2,29 +2,29 @@
 
 namespace EQ\Laravel\Geolocation\Tests;
 
-use EQ\Laravel\Geolocation\Contracts\Geolocation as GeolocationContract;
+use EQ\Laravel\Geolocation\Contracts\Address as AddressContract;
 use PHPUnit\Framework\Attributes\Test;
-use EQ\Laravel\Geolocation\GeolocationRegistrar;
-use EQ\Laravel\Geolocation\Models\Geolocation;
-use EQ\Laravel\Geolocation\Tests\TestModels\Geolocation as TestGeolocation;
+use EQ\Laravel\Geolocation\AddressRegistrar;
+use EQ\Laravel\Geolocation\Models\Address;
+use EQ\Laravel\Geolocation\Tests\TestModels\Address as TestAddress;
 
-class GeolocationRegistrarTest extends TestCase
+class AddressRegistrarTest extends TestCase
 {
     /** @test */
     #[Test]
-    public function it_can_clear_loaded_geolocation_collection()
+    public function it_can_clear_loaded_address_collection()
     {
-        $registrar = app(GeolocationRegistrar::class);
+        $registrar = app(AddressRegistrar::class);
 
         $reflectedClass = new \ReflectionClass($registrar);
-        $reflectedProperty = $reflectedClass->getProperty('geolocations');
+        $reflectedProperty = $reflectedClass->getProperty('addresses');
         $reflectedProperty->setAccessible(true);
 
-        $registrar->getGeolocations();
+        $registrar->getAddresses();
 
         $this->assertNotNull($reflectedProperty->getValue($registrar));
 
-        $registrar->clearGeolocationsCollection();
+        $registrar->clearAddressesCollection();
 
         $this->assertNull($reflectedProperty->getValue($registrar));
     }
@@ -65,59 +65,59 @@ class GeolocationRegistrarTest extends TestCase
         ];
 
         foreach ($uids as $uid) {
-            $this->assertTrue(GeolocationRegistrar::isUid($uid));
+            $this->assertTrue(AddressRegistrar::isUid($uid));
         }
 
         foreach ($not_uids as $not_uid) {
-            $this->assertFalse(GeolocationRegistrar::isUid($not_uid));
+            $this->assertFalse(AddressRegistrar::isUid($not_uid));
         }
     }
 
     /** @test */
     #[Test]
-    public function it_can_get_geolocation_class()
+    public function it_can_get_address_class()
     {
         $this->assertSame(
-            Geolocation::class,
-            app(GeolocationRegistrar::class)->getGeolocationClass()
+            Address::class,
+            app(AddressRegistrar::class)->getAddressClass()
         );
 
         $this->assertSame(
-            Geolocation::class,
-            get_class(app(GeolocationContract::class))
+            Address::class,
+            get_class(app(AddressContract::class))
         );
     }
 
     /** @test */
     #[Test]
-    public function it_can_change_geolocation_class()
+    public function it_can_change_address_class()
     {
         $this->assertSame(
-            Geolocation::class,
-            config('geolocation.models.geolocation')
+            Address::class,
+            config('geolocation.models.address')
         );
         $this->assertSame(
-            Geolocation::class,
-            app(GeolocationRegistrar::class)->getGeolocationClass()
+            Address::class,
+            app(AddressRegistrar::class)->getAddressClass()
         );
         $this->assertSame(
-            Geolocation::class,
-            get_class(app(GeolocationContract::class))
+            Address::class,
+            get_class(app(AddressContract::class))
         );
 
-        app(GeolocationRegistrar::class)->setGeolocationClass(TestGeolocation::class);
+        app(AddressRegistrar::class)->setAddressClass(TestAddress::class);
 
         $this->assertSame(
-            TestGeolocation::class,
-            config('geolocation.models.geolocation')
+            TestAddress::class,
+            config('geolocation.models.address')
         );
         $this->assertSame(
-            TestGeolocation::class,
-            app(GeolocationRegistrar::class)->getGeolocationClass()
+            TestAddress::class,
+            app(AddressRegistrar::class)->getAddressClass()
         );
         $this->assertSame(
-            TestGeolocation::class,
-            get_class(app(GeolocationContract::class))
+            TestAddress::class,
+            get_class(app(AddressContract::class))
         );
     }
 }

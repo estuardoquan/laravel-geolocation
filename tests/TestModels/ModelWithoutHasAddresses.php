@@ -4,7 +4,7 @@ namespace EQ\Laravel\Geolocation\Tests\TestModels;
 
 use Illuminate\Database\Eloquent\Model;
 
-class ModelWithoutHasGeolocations extends Model
+class ModelWithoutHasAddresses extends Model
 {
     protected $fillable = ['data'];
 

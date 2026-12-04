@@ -2,18 +2,18 @@
 
 namespace EQ\Laravel\Geolocation\Models;
 
-use EQ\Laravel\Geolocation\Contracts\Geolocation as GeolocationContract;
-use EQ\Laravel\Geolocation\Exceptions\GeolocationAlreadyExists;
-use EQ\Laravel\Geolocation\Exceptions\GeolocationDoesNotExist;
-use EQ\Laravel\Geolocation\GeolocationRegistrar;
-use EQ\Laravel\Geolocation\Traits\RefreshesGeolocationCache;
+use EQ\Laravel\Geolocation\Contracts\Address as AddressContract;
+use EQ\Laravel\Geolocation\Exceptions\AddressAlreadyExists;
+use EQ\Laravel\Geolocation\Exceptions\AddressDoesNotExist;
+use EQ\Laravel\Geolocation\AddressRegistrar;
+use EQ\Laravel\Geolocation\Traits\RefreshesAddressCache;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
-class Geolocation extends Model implements GeolocationContract
+class Address extends Model implements AddressContract
 {
-    use RefreshesGeolocationCache;
+    use RefreshesAddressCache;
 
     protected $guarded = [];
 
@@ -44,14 +44,14 @@ class Geolocation extends Model implements GeolocationContract
         static::saving(function ($model) {
             $k = config('geolocation.column_names.owner_morph_key');
 
-            $geolocation = static::getGeolocation([
+            $address = static::getAddress([
                 'place_id' => $model->place_id,
                 'model_type' => $model->model_type,
                 $k => $model->{$k},
             ]);
 
-            if ($geolocation && $model->id !== $geolocation->id) {
-                throw GeolocationAlreadyExists::create(
+            if ($address && $model->id !== $address->id) {
+                throw AddressAlreadyExists::create(
                     $model->place_id,
                     $model->model_type,
                     $model->{$k},
@@ -70,7 +70,7 @@ class Geolocation extends Model implements GeolocationContract
 
         $this->fillable[] = config('geolocation.column_names.owner_morph_key');
 
-        $this->table = config('geolocation.table_names.geolocations') ?: parent::getTable();
+        $this->table = config('geolocation.table_names.addresses') ?: parent::getTable();
     }
 
     /**
@@ -97,37 +97,37 @@ class Geolocation extends Model implements GeolocationContract
     }
 
     /**
-     * Get the current cached geolocations.
+     * Get the current cached addresses.
      */
-    protected static function getGeolocations(array $params = [], bool $onlyOne = false): Collection
+    protected static function getAddresses(array $params = [], bool $onlyOne = false): Collection
     {
-        return app(GeolocationRegistrar::class)
-            ->setGeolocationClass(static::class)
-            ->getGeolocations($params, $onlyOne);
+        return app(AddressRegistrar::class)
+            ->setAddressClass(static::class)
+            ->getAddresses($params, $onlyOne);
     }
 
-    protected static function getGeolocation(array $params = []): ?GeolocationContract
+    protected static function getAddress(array $params = []): ?AddressContract
     {
-        return static::getGeolocations($params, true)->first();
+        return static::getAddresses($params, true)->first();
     }
 
     /**
-     * Find a geolocation by its id.
+     * Find an address by its id.
      *
-     * @return GeolocationContract|Geolocation
+     * @return AddressContract|Address
      *
-     * @throws GeolocationDoesNotExist
+     * @throws AddressDoesNotExist
      */
-    public static function findById(int|string $id): GeolocationContract
+    public static function findById(int|string $id): AddressContract
     {
-        $geolocation = static::getGeolocation([
+        $address = static::getAddress([
             (new static)->getKeyName() => $id,
         ]);
 
-        if (!$geolocation) {
-            throw GeolocationDoesNotExist::withId($id);
+        if (!$address) {
+            throw AddressDoesNotExist::withId($id);
         }
 
-        return $geolocation;
+        return $address;
     }
 }

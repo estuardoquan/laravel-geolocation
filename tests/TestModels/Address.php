@@ -5,14 +5,14 @@ namespace EQ\Laravel\Geolocation\Tests\TestModels;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
-class Geolocation extends \EQ\Laravel\Geolocation\Models\Geolocation
+class Address extends \EQ\Laravel\Geolocation\Models\Address
 {
     use SoftDeletes;
 
-    protected $primaryKey = 'geolocation_test_id';
+    protected $primaryKey = 'address_test_id';
 
     protected $visible = [
-        'geolocation_test_id',
+        'address_test_id',
         // 'name',
     ];
 

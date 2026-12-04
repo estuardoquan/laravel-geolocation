@@ -2,16 +2,16 @@
 
 namespace EQ\Laravel\Geolocation\Traits;
 
-use EQ\Laravel\Geolocation\GeolocationRegistrar;
+use EQ\Laravel\Geolocation\AddressRegistrar;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-trait OwnsGeolocations
+trait OwnsAddresses
 {
-    public function geolocations(): MorphMany
+    public function addresses(): MorphMany
     {
         $relation = $this->morphMany(
-            config('geolocation.models.geolocation'),
+            config('geolocation.models.address'),
             'model',
             'model_type',
             config('geolocation.column_names.owner_morph_key'),
@@ -20,12 +20,12 @@ trait OwnsGeolocations
         return $relation;
     }
 
-    public function getGeolocationsAttribute()
+    public function getAddressesAttribute()
     {
-        $model = $this->geolocations()->getModel();
+        $model = $this->addresses()->getModel();
 
 
-        return $model::getGeolocations([
+        return $model::getAddresses([
             'model_type' => static::class,
             config('geolocation.column_names.owner_morph_key') => $this->getKey(),
         ]);
