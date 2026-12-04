@@ -82,7 +82,7 @@ return new class extends Migration
             throw new \Exception('Error: config/geolocation.php not found and defaults could not be merged. Please publish the package configuration before proceeding, or drop the tables manually.');
         }
 
-        Schema::dropIfExists($tableNames['geolocations']);
         Schema::dropIfExists($tableNames['model_has_geolocations']);
+        Schema::dropIfExists($tableNames['geolocations']);
     }
 };

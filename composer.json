@@ -1,8 +1,17 @@
 {
 	"name": "estuardoquan/laravel-geolocation",
+	"require": {
+		"php": "^8.3",
+		"illuminate/cache": "^13.0",
+		"illuminate/contracts": "^13.0",
+		"illuminate/database": "^13.0",
+		"illuminate/filesystem": "^13.0",
+		"illuminate/support": "^13.0"
+	},
 	"require-dev": {
-		"orchestra/testbench": "^10.6",
-		"laravel-json-api/testing": "^3.1"
+		"laravel/framework": "^13.45",
+		"orchestra/testbench": "^11.3",
+		"laravel-json-api/testing": "^3.3"
 	},
     "autoload": {
 		"psr-4": {
@@ -20,9 +29,9 @@
 	"extra": {
 		"laravel": {
 			"providers": [
-				"EQ\\Laravel\\Geolocation\\Providers\\GeolocationServiceProvider"
+				"EQ\\Laravel\\Geolocation\\GeolocationServiceProvider"
 			],
 			"aliases": {}
 		}
-	},
+	}
 }
