@@ -47,9 +47,9 @@ class AddressStoreRequest extends FormRequest
                 'required',
                 'string',
             ],
-            // 'zipcode' => [
-            // 'string',
-            // ],
+            'zipcode' => [
+                'string',
+            ],
         ];
     }
 }
