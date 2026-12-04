@@ -6,7 +6,9 @@
 		"illuminate/contracts": "^13.0",
 		"illuminate/database": "^13.0",
 		"illuminate/filesystem": "^13.0",
-		"illuminate/support": "^13.0"
+		"illuminate/support": "^13.0",
+		"inertiajs/inertia-laravel": "^3.8",
+		"laravel-json-api/laravel": "^5.3.1"
 	},
 	"require-dev": {
 		"laravel/framework": "^13.45",
@@ -15,7 +17,8 @@
 	},
     "autoload": {
 		"psr-4": {
-			"EQ\\Laravel\\Geolocation\\": "src/"
+			"EQ\\Laravel\\Geolocation\\": "src/",
+			"EQ\\Laravel\\Geolocation\\Database\\Factories\\": "database/factories/"
 		},
 		"files": [
 			"src/helpers.php"
