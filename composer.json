@@ -1,0 +1,28 @@
+{
+	"name": "estuardoquan/laravel-geolocation",
+	"require-dev": {
+		"orchestra/testbench": "^10.6",
+		"laravel-json-api/testing": "^3.1"
+	},
+    "autoload": {
+		"psr-4": {
+			"EQ\\LaravelGeolocation\\": "src/"
+		},
+		"files": [
+			"src/helpers.php"
+		]
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"EQ\\LaravelGeolocation\\Tests\\": "tests/"
+		}
+	},
+	"extra": {
+		"laravel": {
+			"providers": [
+				"EQ\\LaravelGeolocation\\Providers\\GeolocationServiceProvider"
+			],
+			"aliases": {}
+		}
+	},
+}
