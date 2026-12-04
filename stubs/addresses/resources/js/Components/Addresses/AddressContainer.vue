@@ -24,15 +24,14 @@ const emit = defineEmits<{
 
 const tab = ref(0);
 const draft = ref<AddressDraft | null>(null);
-const manual = ref(false);
 const selecting = ref(false);
 
 const tabs = computed<AddressTab[]>(() => [
     { label: 'Saved addresses', icon: BookUser },
-    { label: googleMapsEnabled ? 'Map' : 'New address', icon: MapPinPlus },
+    { label: 'Map', icon: MapPinPlus, disabled: !googleMapsEnabled },
 ]);
 
-const showForm = computed(() => !googleMapsEnabled || manual.value || draft.value !== null);
+const showForm = computed(() => draft.value !== null);
 
 function select(id: Key): void {
     if (id === props.selectedId) {
@@ -55,7 +54,6 @@ function select(id: Key): void {
 
 function reset(): void {
     draft.value = null;
-    manual.value = false;
     tab.value = 0;
 }
 </script>
@@ -69,13 +67,15 @@ function reset(): void {
             <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
             <div class="flex flex-wrap gap-3">
                 <Button v-if="selectedId !== null" type="button" @click="emit('selected')">Continue</Button>
-                <Button type="button" variant="outline" @click="tab = 1">Add a new address</Button>
+                <Button type="button" variant="outline" :disabled="!googleMapsEnabled" @click="tab = 1">
+                    Add a new address
+                </Button>
             </div>
         </div>
 
         <template v-else>
             <AddressForm v-if="showForm" :submit-url="storeUrl" :draft="draft" @cancel="reset" />
-            <AddressMap v-else @verify="(value) => (draft = value)" @manual="manual = true" />
+            <AddressMap v-else @verify="(value) => (draft = value)" />
         </template>
     </div>
 </template>

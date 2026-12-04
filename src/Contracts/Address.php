@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property float $longitude
  * @property string $line_1
  * @property string|null $line_2
+ * @property string $place_id
  * @property string $state
  * @property string $zipcode
  *

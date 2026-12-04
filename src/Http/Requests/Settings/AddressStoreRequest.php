@@ -39,6 +39,10 @@ class AddressStoreRequest extends FormRequest
                 'string',
                 'nullable'
             ],
+            'place_id' => [
+                'required',
+                'string',
+            ],
             'state' => [
                 'required',
                 'string',

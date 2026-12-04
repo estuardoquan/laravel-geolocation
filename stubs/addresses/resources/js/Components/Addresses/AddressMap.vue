@@ -9,7 +9,6 @@ import type { AddressDraft } from '@/types/address';
 
 const emit = defineEmits<{
     verify: [draft: AddressDraft];
-    manual: [];
 }>();
 
 const center: google.maps.LatLngLiteral = { lat: 14.6349, lng: -90.5069 };
@@ -85,6 +84,7 @@ function toDraft(place: google.maps.places.Place): AddressDraft {
         state: component('administrative_area_level_1'),
         country: component('country'),
         zipcode: postalCode,
+        place_id: place.id,
     };
 }
 
@@ -138,7 +138,6 @@ onBeforeUnmount(() => {
             <Button type="button" :disabled="!selected" @click="selected && emit('verify', toDraft(selected))">
                 Use this address
             </Button>
-            <Button type="button" variant="outline" @click="emit('manual')">Enter it manually</Button>
         </div>
     </div>
 </template>

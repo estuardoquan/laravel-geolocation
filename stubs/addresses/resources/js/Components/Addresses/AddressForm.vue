@@ -21,6 +21,7 @@ const form = useForm<AddressDraft>({
     state: props.draft?.state ?? '',
     country: props.draft?.country ?? '',
     zipcode: props.draft?.zipcode ?? '',
+    place_id: props.draft?.place_id ?? '',
 });
 
 function submit(): void {

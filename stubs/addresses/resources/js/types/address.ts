@@ -10,6 +10,7 @@ export interface Address {
     state: string;
     country: string;
     zipcode: string | null;
+    place_id: string;
 }
 
 /**
@@ -22,6 +23,7 @@ export interface AddressDraft {
     state: string;
     country: string;
     zipcode: string;
+    place_id: string;
 }
 
 export interface AddressTab {

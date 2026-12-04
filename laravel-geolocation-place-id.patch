@@ -1,0 +1,135 @@
+diff --git a/src/Contracts/Address.php b/src/Contracts/Address.php
+index 11e41c5..007c093 100644
+--- a/src/Contracts/Address.php
++++ b/src/Contracts/Address.php
+@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
+  * @property float $longitude
+  * @property string $line_1
+  * @property string|null $line_2
++ * @property string $place_id
+  * @property string $state
+  * @property string $zipcode
+  *
+diff --git a/src/Http/Requests/Settings/AddressStoreRequest.php b/src/Http/Requests/Settings/AddressStoreRequest.php
+index d14372d..558c177 100644
+--- a/src/Http/Requests/Settings/AddressStoreRequest.php
++++ b/src/Http/Requests/Settings/AddressStoreRequest.php
+@@ -39,6 +39,10 @@ class AddressStoreRequest extends FormRequest
+                 'string',
+                 'nullable'
+             ],
++            'place_id' => [
++                'required',
++                'string',
++            ],
+             'state' => [
+                 'required',
+                 'string',
+diff --git a/stubs/addresses/resources/js/Components/Addresses/AddressContainer.vue b/stubs/addresses/resources/js/Components/Addresses/AddressContainer.vue
+index c342cea..180a02c 100644
+--- a/stubs/addresses/resources/js/Components/Addresses/AddressContainer.vue
++++ b/stubs/addresses/resources/js/Components/Addresses/AddressContainer.vue
+@@ -24,15 +24,14 @@ const emit = defineEmits<{
+ 
+ const tab = ref(0);
+ const draft = ref<AddressDraft | null>(null);
+-const manual = ref(false);
+ const selecting = ref(false);
+ 
+ const tabs = computed<AddressTab[]>(() => [
+     { label: 'Saved addresses', icon: BookUser },
+-    { label: googleMapsEnabled ? 'Map' : 'New address', icon: MapPinPlus },
++    { label: 'Map', icon: MapPinPlus, disabled: !googleMapsEnabled },
+ ]);
+ 
+-const showForm = computed(() => !googleMapsEnabled || manual.value || draft.value !== null);
++const showForm = computed(() => draft.value !== null);
+ 
+ function select(id: Key): void {
+     if (id === props.selectedId) {
+@@ -55,7 +54,6 @@ function select(id: Key): void {
+ 
+ function reset(): void {
+     draft.value = null;
+-    manual.value = false;
+     tab.value = 0;
+ }
+ </script>
+@@ -69,13 +67,15 @@ function reset(): void {
+             <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
+             <div class="flex flex-wrap gap-3">
+                 <Button v-if="selectedId !== null" type="button" @click="emit('selected')">Continue</Button>
+-                <Button type="button" variant="outline" @click="tab = 1">Add a new address</Button>
++                <Button type="button" variant="outline" :disabled="!googleMapsEnabled" @click="tab = 1">
++                    Add a new address
++                </Button>
+             </div>
+         </div>
+ 
+         <template v-else>
+             <AddressForm v-if="showForm" :submit-url="storeUrl" :draft="draft" @cancel="reset" />
+-            <AddressMap v-else @verify="(value) => (draft = value)" @manual="manual = true" />
++            <AddressMap v-else @verify="(value) => (draft = value)" />
+         </template>
+     </div>
+ </template>
+diff --git a/stubs/addresses/resources/js/Components/Addresses/AddressForm.vue b/stubs/addresses/resources/js/Components/Addresses/AddressForm.vue
+index ed75cfd..d99a9fd 100644
+--- a/stubs/addresses/resources/js/Components/Addresses/AddressForm.vue
++++ b/stubs/addresses/resources/js/Components/Addresses/AddressForm.vue
+@@ -21,6 +21,7 @@ const form = useForm<AddressDraft>({
+     state: props.draft?.state ?? '',
+     country: props.draft?.country ?? '',
+     zipcode: props.draft?.zipcode ?? '',
++    place_id: props.draft?.place_id ?? '',
+ });
+ 
+ function submit(): void {
+diff --git a/stubs/addresses/resources/js/Components/Addresses/AddressMap.vue b/stubs/addresses/resources/js/Components/Addresses/AddressMap.vue
+index e1dc3b5..a829748 100644
+--- a/stubs/addresses/resources/js/Components/Addresses/AddressMap.vue
++++ b/stubs/addresses/resources/js/Components/Addresses/AddressMap.vue
+@@ -9,7 +9,6 @@ import type { AddressDraft } from '@/types/address';
+ 
+ const emit = defineEmits<{
+     verify: [draft: AddressDraft];
+-    manual: [];
+ }>();
+ 
+ const center: google.maps.LatLngLiteral = { lat: 14.6349, lng: -90.5069 };
+@@ -85,6 +84,7 @@ function toDraft(place: google.maps.places.Place): AddressDraft {
+         state: component('administrative_area_level_1'),
+         country: component('country'),
+         zipcode: postalCode,
++        place_id: place.id,
+     };
+ }
+ 
+@@ -138,7 +138,6 @@ onBeforeUnmount(() => {
+             <Button type="button" :disabled="!selected" @click="selected && emit('verify', toDraft(selected))">
+                 Use this address
+             </Button>
+-            <Button type="button" variant="outline" @click="emit('manual')">Enter it manually</Button>
+         </div>
+     </div>
+ </template>
+diff --git a/stubs/addresses/resources/js/types/address.ts b/stubs/addresses/resources/js/types/address.ts
+index 1ba650e..23f3795 100644
+--- a/stubs/addresses/resources/js/types/address.ts
++++ b/stubs/addresses/resources/js/types/address.ts
+@@ -10,6 +10,7 @@ export interface Address {
+     state: string;
+     country: string;
+     zipcode: string | null;
++    place_id: string;
+ }
+ 
+ /**
+@@ -22,6 +23,7 @@ export interface AddressDraft {
+     state: string;
+     country: string;
+     zipcode: string;
++    place_id: string;
+ }
+ 
+ export interface AddressTab {
