@@ -22,8 +22,6 @@ class Address extends Model implements AddressContract
     protected $fillable = [
         'city',
         'country',
-        'latitude',
-        'longitude',
         'line_1',
         'line_2',
         'place_id',
@@ -54,10 +52,7 @@ class Address extends Model implements AddressContract
      */
     protected function casts(): array
     {
-        return [
-            'latitude' => 'float',
-            'longitude' => 'float',
-        ];
+        return [];
     }
 
     /**
