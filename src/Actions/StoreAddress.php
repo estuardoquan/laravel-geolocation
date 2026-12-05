@@ -3,13 +3,10 @@
 namespace EQ\Laravel\Geolocation\Actions;
 
 use EQ\Laravel\Geolocation\Contracts\Address;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 
 class StoreAddress
 {
-    public function __construct(protected AttachAddress $attachAddress) {}
-
     /**
      * Save a new address and attach it to the owner. The map, the address and
      * the model_has_addresses row are written in one transaction.
