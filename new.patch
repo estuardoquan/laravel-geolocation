@@ -1,0 +1,194 @@
+diff --git a/composer.json b/composer.json
+index f34e09f..2ca220c 100644
+--- a/composer.json
++++ b/composer.json
+@@ -8,5 +8,5 @@
+ 		"illuminate/filesystem": "^13.0",
+ 		"illuminate/support": "^13.0",
+-		"inertiajs/inertia-laravel": "^3.8"
++		"illuminate/validation": "^13.0"
+ 	},
+ 	"require-dev": {
+diff --git a/composer.lock b/composer.lock
+index c5b97c5..b5eb592 100644
+--- a/composer.lock
++++ b/composer.lock
+@@ -5,5 +5,5 @@
+         "This file is @generated automatically"
+     ],
+-    "content-hash": "8bb0327c29b84a75ab366be5a53f4f93",
++    "content-hash": "7bae83269ce940b9aaa8ddab80485c86",
+     "packages": [
+         {
+@@ -1076,77 +1076,4 @@
+             "published-time": "2026-08-24T17:13:22+00:00"
+         },
+-        {
+-            "name": "inertiajs/inertia-laravel",
+-            "version": "v3.8.0",
+-            "source": {
+-                "type": "git",
+-                "url": "https://github.com/inertiajs/inertia-laravel.git",
+-                "reference": "ee6aa7a7cb0dc384573abec561a96fea4dc64af9"
+-            },
+-            "dist": {
+-                "type": "zip",
+-                "url": "https://api.github.com/repos/inertiajs/inertia-laravel/zipball/ee6aa7a7cb0dc384573abec561a96fea4dc64af9",
+-                "reference": "ee6aa7a7cb0dc384573abec561a96fea4dc64af9",
+-                "shasum": ""
+-            },
+-            "require": {
+-                "ext-json": "*",
+-                "laravel/framework": "^11.35|^12.0|^13.0",
+-                "php": "^8.2.0",
+-                "symfony/console": "^7.0|^8.0"
+-            },
+-            "conflict": {
+-                "laravel/boost": "<2.5.0"
+-            },
+-            "require-dev": {
+-                "guzzlehttp/guzzle": "^7.15.2|^8.0",
+-                "larastan/larastan": "^3.0",
+-                "laravel/pint": "^1.16",
+-                "mockery/mockery": "^1.3.3",
+-                "orchestra/testbench": "^9.2|^10.0|^11.0",
+-                "phpunit/phpunit": "^11.5|^12.0|^13.0"
+-            },
+-            "suggest": {
+-                "ext-pcntl": "Recommended when running the Inertia SSR server via the `inertia:start-ssr` artisan command."
+-            },
+-            "type": "library",
+-            "extra": {
+-                "laravel": {
+-                    "providers": [
+-                        "Inertia\\ServiceProvider"
+-                    ]
+-                }
+-            },
+-            "autoload": {
+-                "files": [
+-                    "./helpers.php"
+-                ],
+-                "psr-4": {
+-                    "Inertia\\": "src"
+-                }
+-            },
+-            "notification-url": "https://packagist.org/downloads/",
+-            "license": [
+-                "MIT"
+-            ],
+-            "authors": [
+-                {
+-                    "name": "Jonathan Reinink",
+-                    "email": "jonathan@reinink.ca",
+-                    "homepage": "https://reinink.ca"
+-                }
+-            ],
+-            "description": "The Laravel adapter for Inertia.js.",
+-            "keywords": [
+-                "inertia",
+-                "laravel"
+-            ],
+-            "support": {
+-                "issues": "https://github.com/inertiajs/inertia-laravel/issues",
+-                "source": "https://github.com/inertiajs/inertia-laravel/tree/v3.8.0"
+-            },
+-            "time": "2026-11-22T20:06:01+00:00",
+-            "published-time": "2026-11-23T20:34:06+00:00"
+-        },
+         {
+             "name": "laravel/framework",
+diff --git a/src/Actions/StoreAddress.php b/src/Actions/StoreAddress.php
+new file mode 100644
+index 0000000..7f88055
+--- /dev/null
++++ b/src/Actions/StoreAddress.php
+@@ -0,0 +1,36 @@
++<?php
++
++namespace EQ\Laravel\Geolocation\Actions;
++
++use EQ\Laravel\Geolocation\Contracts\Address;
++use EQ\Laravel\Geolocation\Exceptions\AddressAlreadyExists;
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\UniqueConstraintViolationException;
++use Illuminate\Validation\ValidationException;
++
++class StoreAddress
++{
++    /**
++     * Save a new address for the owner.
++     *
++     * @param  array<string, mixed>  $attributes  Validated AddressStoreRequest data.
++     *
++     * @throws ValidationException When the owner already has an address with this place_id.
++     */
++    public function handle(Model $owner, array $attributes): Address
++    {
++        $address = new (config('geolocation.models.address'))($attributes);
++
++        $address->owner()->associate($owner);
++
++        try {
++            $address->save();
++        } catch (AddressAlreadyExists|UniqueConstraintViolationException) {
++            throw ValidationException::withMessages([
++                'place_id' => 'This address is already saved.',
++            ]);
++        }
++
++        return $address;
++    }
++}
+diff --git a/src/Http/Controllers/Controller.php b/src/Http/Controllers/Controller.php
+deleted file mode 100644
+index b234fb8..0000000
+--- a/src/Http/Controllers/Controller.php
++++ /dev/null
+@@ -1,8 +0,0 @@
+-<?php
+-
+-namespace EQ\Laravel\Geolocation\Http\Controllers;
+-
+-abstract class Controller
+-{
+-    //
+-}
+diff --git a/src/Http/Controllers/Settings/AddressController.php b/src/Http/Controllers/Settings/AddressController.php
+deleted file mode 100644
+index 527af85..0000000
+--- a/src/Http/Controllers/Settings/AddressController.php
++++ /dev/null
+@@ -1,32 +0,0 @@
+-<?php
+-
+-namespace EQ\Laravel\Geolocation\Http\Controllers\Settings;
+-
+-use EQ\Laravel\Geolocation\Http\Controllers\Controller;
+-use EQ\Laravel\Geolocation\Http\Requests\AddressStoreRequest;
+-use Inertia\Inertia;
+-use Inertia\Response;
+-
+-
+-class AddressController extends Controller
+-{
+-    /**
+-     * Show the user's addresses settings page.
+-     */
+-    public function render(): Response
+-    {
+-        return Inertia::render('settings/Addresses');
+-    }
+-
+-    public function store(AddressStoreRequest $request)
+-    {
+-        $address = new (config('geolocation.models.address'))($request->validated());
+-
+-        $address->owner()->associate($request->user());
+-
+-        $address->save();
+-
+-
+-        // return response('lol');
+-    }
+-}

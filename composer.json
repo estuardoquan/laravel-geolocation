@@ -7,7 +7,7 @@
 		"illuminate/database": "^13.0",
 		"illuminate/filesystem": "^13.0",
 		"illuminate/support": "^13.0",
-		"inertiajs/inertia-laravel": "^3.8"
+		"illuminate/validation": "^13.0"
 	},
 	"require-dev": {
 		"laravel/framework": "^13.45",
