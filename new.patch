@@ -1,0 +1,37 @@
+diff --git a/src/MapRegistrar.php b/src/MapRegistrar.php
+index f01b94a..041ef76 100644
+--- a/src/MapRegistrar.php
++++ b/src/MapRegistrar.php
+@@ -191,11 +191,7 @@ class MapRegistrar
+      */
+     private function getSerializedMapsForCache(): array
+     {
+-        $this->except = config('geolocation.cache.column_names_except', [
+-            'created_at',
+-            'updated_at',
+-            'deleted_at'
+-        ]);
++        $this->except = config('geolocation.cache.column_names_except', []);
+ 
+         $maps = $this->getMapsFromDatabase()
+             ->map(function ($map) {
+diff --git a/src/Models/Map.php b/src/Models/Map.php
+index 07dd8cf..d99e5c3 100644
+--- a/src/Models/Map.php
++++ b/src/Models/Map.php
+@@ -14,13 +14,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
+  * @property int $id
+  * @property string $place_id
+  * @property string $place_hash
++ * @property \Illuminate\Support\Carbon|null $created_at
++ * @property \Illuminate\Support\Carbon|null $updated_at
+  */
+ class Map extends Model
+ {
+     use RefreshesMapCache;
+ 
+-    public $timestamps = false;
+-
+     protected $fillable = [
+         'place_id',
+         'place_hash',

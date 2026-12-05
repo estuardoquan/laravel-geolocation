@@ -14,12 +14,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property string $place_id
  * @property string $place_hash
+ * @property \Illuminate\Support\Carbon|null $created_at
+ * @property \Illuminate\Support\Carbon|null $updated_at
  */
 class Map extends Model
 {
     use RefreshesMapCache;
-
-    public $timestamps = false;
 
     protected $fillable = [
         'place_id',

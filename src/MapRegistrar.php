@@ -191,11 +191,7 @@ class MapRegistrar
      */
     private function getSerializedMapsForCache(): array
     {
-        $this->except = config('geolocation.cache.column_names_except', [
-            'created_at',
-            'updated_at',
-            'deleted_at'
-        ]);
+        $this->except = config('geolocation.cache.column_names_except', []);
 
         $maps = $this->getMapsFromDatabase()
             ->map(function ($map) {
