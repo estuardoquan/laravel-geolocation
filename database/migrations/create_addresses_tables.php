@@ -28,13 +28,11 @@ return new class extends Migration
             $table->string('country');
             $table->string('line_1');
             $table->string('line_2')->nullable();
-            $table->string('place_id');
+            $table->string('place_id')->unique();
             $table->string('state');
             $table->string('zipcode')->nullable();
 
             $table->timestamps();
-
-            $table->unique('place_id', 'addresses_place_id_unique');
         });
 
         Schema::create($tableNames['model_has_addresses'], function (Blueprint $table) use ($columnNames, $pivotAddress, $tableNames) {
