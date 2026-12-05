@@ -21,9 +21,6 @@ return new class extends Migration
         Schema::create($tableNames['addresses'], function (Blueprint $table) {
             $table->bigIncrements('id'); // address id
 
-            $table->decimal('latitude', 8, 6)->nullable();
-            $table->decimal('longitude', 9, 6)->nullable();
-
             $table->string('city');
             $table->string('country');
             $table->string('line_1');

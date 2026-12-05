@@ -6,8 +6,6 @@ namespace EQ\Laravel\Geolocation\Contracts;
  * @property int|string $id
  * @property string $city
  * @property string $country
- * @property float $latitude
- * @property float $longitude
  * @property string $line_1
  * @property string|null $line_2
  * @property string $place_id
