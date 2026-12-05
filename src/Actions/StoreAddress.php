@@ -10,7 +10,7 @@ class StoreAddress
     /**
      * Save a new address
      *
-     * @param  array<string>  $attributes
+     * @param  array<string|null>  $attributes
      */
     public function handle(array $attributes): Address
     {
