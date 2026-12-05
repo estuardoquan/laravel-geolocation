@@ -11,8 +11,6 @@ class StoreAddress
      * Save a new address
      *
      * @param  array<string>  $attributes
-     *
-     * @throws \InvalidArgumentException when the owner does not use HasAddresses.
      */
     public function handle(array $attributes): Address
     {
