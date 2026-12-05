@@ -18,11 +18,8 @@ return new class extends Migration
         throw_if(empty($tableNames), new Exception('Error: config/geolocation.php not loaded. Run [php artisan config:clear] and try again.'));
 
 
-        Schema::create($tableNames['addresses'], function (Blueprint $table) use ($columnNames) {
+        Schema::create($tableNames['addresses'], function (Blueprint $table) {
             $table->bigIncrements('id'); // address id
-
-            $table->string('model_type');
-            $table->unsignedBigInteger($columnNames['owner_morph_key']);
 
             $table->decimal('latitude', 8, 6)->nullable();
             $table->decimal('longitude', 9, 6)->nullable();
@@ -37,12 +34,7 @@ return new class extends Migration
 
             $table->timestamps();
 
-            $table->index([$columnNames['owner_morph_key'], 'model_type'], 'addresses_model_id_model_type_index');
-
-            $table->unique(
-                [$columnNames['owner_morph_key'], 'model_type', 'place_id'],
-                'addresses_owner_type_place_unique'
-            );
+            $table->unique('place_id', 'addresses_place_id_unique');
         });
 
         Schema::create($tableNames['model_has_addresses'], function (Blueprint $table) use ($columnNames, $pivotAddress, $tableNames) {
