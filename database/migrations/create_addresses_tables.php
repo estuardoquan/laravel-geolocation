@@ -40,7 +40,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->foreign('map_id')
-                ->references('id') // address id
+                ->references('id') // map id
                 ->on($tableNames['maps'])
                 ->cascadeOnDelete();
         });
