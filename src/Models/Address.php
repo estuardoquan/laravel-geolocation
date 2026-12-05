@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[UseFactory(AddressFactory::class)]
 class Address extends Model implements AddressContract
@@ -24,7 +25,7 @@ class Address extends Model implements AddressContract
         'country',
         'line_1',
         'line_2',
-        'place_id',
+        'map_id',
         'state',
         'zipcode',
     ];
@@ -53,6 +54,11 @@ class Address extends Model implements AddressContract
     protected function casts(): array
     {
         return [];
+    }
+
+    public function map(): BelongsTo
+    {
+        return $this->belongsTo(config('geolocation.models.map'), 'map_id');
     }
 
     /**

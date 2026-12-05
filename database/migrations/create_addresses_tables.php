@@ -18,14 +18,22 @@ return new class extends Migration
         throw_if(empty($tableNames), new Exception('Error: config/geolocation.php not loaded. Run [php artisan config:clear] and try again.'));
 
 
-        Schema::create($tableNames['addresses'], function (Blueprint $table) {
+        Schema::create($tableNames['maps'], function (Blueprint $table) {
+            $table->bigIncrements('id'); // map id
+
+            $table->text('place_id'); // Google place ID, no maximum length
+            $table->char('place_hash', 64)->unique(); // sha256 of place_id
+        });
+
+        Schema::create($tableNames['addresses'], function (Blueprint $table) use ($tableNames) {
             $table->bigIncrements('id'); // address id
+
+            $table->foreignId('map_id')->constrained($tableNames['maps']);
 
             $table->string('city');
             $table->string('country');
             $table->string('line_1');
             $table->string('line_2')->nullable();
-            $table->string('place_id');
             $table->string('state');
             $table->string('zipcode')->nullable();
 
@@ -71,5 +79,6 @@ return new class extends Migration
 
         Schema::dropIfExists($tableNames['model_has_addresses']);
         Schema::dropIfExists($tableNames['addresses']);
+        Schema::dropIfExists($tableNames['maps']);
     }
 };

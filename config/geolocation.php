@@ -13,6 +13,13 @@ return [
          */
 
         'address' => \EQ\Laravel\Geolocation\Models\Address::class,
+
+        /*
+         * The Eloquent model for a Google place (table "maps"). An address belongs
+         * to one map; a map has many addresses.
+         */
+
+        'map' => \EQ\Laravel\Geolocation\Models\Map::class,
     ],
     'table_names' => [
 
@@ -31,6 +38,13 @@ return [
          */
 
         'model_has_addresses' => 'model_has_addresses',
+
+        /*
+         * Table for Google places: place_id (Google's ID) and place_hash (its sha256,
+         * unique). Addresses reference it through map_id.
+         */
+
+        'maps' => 'maps',
     ],
     'column_names' => [
 

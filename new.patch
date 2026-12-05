@@ -1,0 +1,182 @@
+diff --git a/config/geolocation.php b/config/geolocation.php
+index a9355df..7edb3d2 100644
+--- a/config/geolocation.php
++++ b/config/geolocation.php
+@@ -15,2 +15,9 @@ return [
+         'address' => \EQ\Laravel\Geolocation\Models\Address::class,
++
++        /*
++         * The Eloquent model for a Google place (table "maps"). An address belongs
++         * to one map; a map has many addresses.
++         */
++
++        'map' => \EQ\Laravel\Geolocation\Models\Map::class,
+     ],
+@@ -33,2 +40,9 @@ return [
+         'model_has_addresses' => 'model_has_addresses',
++
++        /*
++         * Table for Google places: place_id (Google's ID) and place_hash (its sha256,
++         * unique). Addresses reference it through map_id.
++         */
++
++        'maps' => 'maps',
+     ],
+diff --git a/database/factories/AddressFactory.php b/database/factories/AddressFactory.php
+index bfc0a81..0442946 100644
+--- a/database/factories/AddressFactory.php
++++ b/database/factories/AddressFactory.php
+@@ -30,3 +30,5 @@ class AddressFactory extends Factory
+             'line_1' => fake()->streetAddress(),
+-            'place_id' => fake()->unique()->regexify('ChIJ[A-Za-z0-9_-]{23}'),
++            'map_id' => fn () => config('geolocation.models.map')::findOrCreateByPlaceId(
++                fake()->unique()->regexify('ChIJ[A-Za-z0-9_-]{23}')
++            )->getKey(),
+             'state' => fake()->state(),
+diff --git a/database/migrations/create_addresses_tables.php b/database/migrations/create_addresses_tables.php
+index 5ce82e9..ddae30b 100644
+--- a/database/migrations/create_addresses_tables.php
++++ b/database/migrations/create_addresses_tables.php
+@@ -20,5 +20,14 @@ return new class extends Migration
+ 
+-        Schema::create($tableNames['addresses'], function (Blueprint $table) {
++        Schema::create($tableNames['maps'], function (Blueprint $table) {
++            $table->bigIncrements('id'); // map id
++
++            $table->text('place_id'); // Google place ID, no maximum length
++            $table->char('place_hash', 64)->unique(); // sha256 of place_id
++        });
++
++        Schema::create($tableNames['addresses'], function (Blueprint $table) use ($tableNames) {
+             $table->bigIncrements('id'); // address id
+ 
++            $table->foreignId('map_id')->constrained($tableNames['maps']);
++
+             $table->string('city');
+@@ -27,3 +36,2 @@ return new class extends Migration
+             $table->string('line_2')->nullable();
+-            $table->string('place_id');
+             $table->string('state');
+@@ -73,2 +81,3 @@ return new class extends Migration
+         Schema::dropIfExists($tableNames['addresses']);
++        Schema::dropIfExists($tableNames['maps']);
+     }
+diff --git a/src/Actions/StoreAddress.php b/src/Actions/StoreAddress.php
+index e571ba5..ab5b84e 100644
+--- a/src/Actions/StoreAddress.php
++++ b/src/Actions/StoreAddress.php
+@@ -6,2 +6,3 @@ use EQ\Laravel\Geolocation\Contracts\Address;
+ use Illuminate\Database\Eloquent\Model;
++use Illuminate\Support\Arr;
+ 
+@@ -12,3 +13,3 @@ class StoreAddress
+      *
+-     * @param  array<string, mixed>  $attributes  Validated AddressStoreRequest data.
++     * @param  array<string, mixed>  $attributes  Validated AddressStoreRequest data; place_id is Google's place ID.
+      */
+@@ -16,3 +17,7 @@ class StoreAddress
+     {
+-        $address = new (config('geolocation.models.address'))($attributes);
++        $map = config('geolocation.models.map')::findOrCreateByPlaceId($attributes['place_id']);
++
++        $address = new (config('geolocation.models.address'))(Arr::except($attributes, 'place_id'));
++
++        $address->map()->associate($map);
+ 
+diff --git a/src/Contracts/Address.php b/src/Contracts/Address.php
+index a8f887f..8b35b34 100644
+--- a/src/Contracts/Address.php
++++ b/src/Contracts/Address.php
+@@ -10,3 +10,3 @@ namespace EQ\Laravel\Geolocation\Contracts;
+  * @property string|null $line_2
+- * @property string $place_id
++ * @property int $map_id
+  * @property string $state
+diff --git a/src/Models/Address.php b/src/Models/Address.php
+index 78b0fc4..109b1a9 100644
+--- a/src/Models/Address.php
++++ b/src/Models/Address.php
+@@ -13,2 +13,3 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
+ use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\BelongsTo;
+ 
+@@ -26,3 +27,3 @@ class Address extends Model implements AddressContract
+         'line_2',
+-        'place_id',
++        'map_id',
+         'state',
+@@ -57,2 +58,7 @@ class Address extends Model implements AddressContract
+ 
++    public function map(): BelongsTo
++    {
++        return $this->belongsTo(config('geolocation.models.map'), 'map_id');
++    }
++
+     /**
+diff --git a/src/Models/Map.php b/src/Models/Map.php
+new file mode 100644
+index 0000000..7f099c2
+--- /dev/null
++++ b/src/Models/Map.php
+@@ -0,0 +1,61 @@
++<?php
++
++namespace EQ\Laravel\Geolocation\Models;
++
++use Illuminate\Database\Eloquent\Model;
++use Illuminate\Database\Eloquent\Relations\HasMany;
++
++/**
++ * A Google place: place_id is Google's ID, place_hash its sha256 (unique).
++ *
++ * @property int $id
++ * @property string $place_id
++ * @property string $place_hash
++ */
++class Map extends Model
++{
++    public $timestamps = false;
++
++    protected $fillable = [
++        'place_id',
++        'place_hash',
++    ];
++
++    public function __construct(array $attributes = [])
++    {
++        parent::__construct($attributes);
++
++        $this->table = config('geolocation.table_names.maps') ?: parent::getTable();
++    }
++
++    protected static function booted(): void
++    {
++        static::saving(function (Map $map) {
++            $map->place_hash = static::hashPlaceId($map->place_id);
++        });
++    }
++
++    /**
++     * The value stored in place_hash for a Google place ID.
++     */
++    public static function hashPlaceId(string $placeId): string
++    {
++        return hash('sha256', $placeId);
++    }
++
++    /**
++     * Find the map for a Google place ID, or create it.
++     */
++    public static function findOrCreateByPlaceId(string $placeId): static
++    {
++        return static::query()->firstOrCreate(
++            ['place_hash' => static::hashPlaceId($placeId)],
++            ['place_id' => $placeId],
++        );
++    }
++
++    public function addresses(): HasMany
++    {
++        return $this->hasMany(config('geolocation.models.address'), 'map_id');
++    }
++}

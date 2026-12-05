@@ -8,7 +8,7 @@ namespace EQ\Laravel\Geolocation\Contracts;
  * @property string $country
  * @property string $line_1
  * @property string|null $line_2
- * @property string $place_id
+ * @property int $map_id
  * @property string $state
  * @property string $zipcode
  *

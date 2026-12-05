@@ -28,7 +28,9 @@ class AddressFactory extends Factory
             'city' => fake()->city(),
             'country' => fake()->country(),
             'line_1' => fake()->streetAddress(),
-            'place_id' => fake()->unique()->regexify('ChIJ[A-Za-z0-9_-]{23}'),
+            'map_id' => fn () => config('geolocation.models.map')::findOrCreateByPlaceId(
+                fake()->unique()->regexify('ChIJ[A-Za-z0-9_-]{23}')
+            )->getKey(),
             'state' => fake()->state(),
         ];
     }
