@@ -54,7 +54,7 @@ return new class extends Migration
             $table->foreign($pivotAddress)
                 ->references('id') // address id
                 ->on($tableNames['addresses'])
-                ->cascadeOnDelete();
+                ->OnDelete('cascade');
 
             $table->index([$columnNames['model_morph_key'], 'model_type'], 'model_has_addresses_model_id_model_type_index');
 
