@@ -28,7 +28,7 @@ return new class extends Migration
             $table->string('country');
             $table->string('line_1');
             $table->string('line_2')->nullable();
-            $table->string('place_id')->unique();
+            $table->string('place_id');
             $table->string('state');
             $table->string('zipcode')->nullable();
 

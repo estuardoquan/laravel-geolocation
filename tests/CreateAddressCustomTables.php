@@ -33,8 +33,6 @@ return new class extends Migration
             $table->string('zipcode')->nullable();
 
             $table->timestamps();
-
-            $table->unique('place_id', 'addresses_place_id_unique');
         });
 
         Schema::create($tableNames['model_has_addresses'], function (Blueprint $table) use ($columnNames, $pivotAddress, $tableNames) {

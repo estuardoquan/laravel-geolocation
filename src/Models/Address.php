@@ -3,7 +3,6 @@
 namespace EQ\Laravel\Geolocation\Models;
 
 use EQ\Laravel\Geolocation\Contracts\Address as AddressContract;
-use EQ\Laravel\Geolocation\Exceptions\AddressAlreadyExists;
 use EQ\Laravel\Geolocation\Exceptions\AddressDoesNotExist;
 use EQ\Laravel\Geolocation\AddressRegistrar;
 use EQ\Laravel\Geolocation\Database\Factories\AddressFactory;
@@ -38,23 +37,6 @@ class Address extends Model implements AddressContract
      * @var list<string>
      */
     protected $hidden = [];
-
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::saving(function ($model) {
-            $address = static::getAddress([
-                'place_id' => $model->place_id,
-            ]);
-
-            if ($address && $model->id !== $address->id) {
-                throw AddressAlreadyExists::create($model->place_id);
-
-                return false;
-            }
-        });
-    }
 
     public function __construct(array $attributes = [])
     {
