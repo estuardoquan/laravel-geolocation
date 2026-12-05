@@ -1,25 +1,13 @@
 diff --git a/src/Contracts/Address.php b/src/Contracts/Address.php
-index 8b35b34..d9bf121 100644
+index d9bf121..46d50fe 100644
 --- a/src/Contracts/Address.php
 +++ b/src/Contracts/Address.php
-@@ -10,7 +10,7 @@ namespace EQ\Laravel\Geolocation\Contracts;
+@@ -8,7 +8,7 @@ namespace EQ\Laravel\Geolocation\Contracts;
+  * @property string $country
+  * @property string $line_1
   * @property string|null $line_2
-  * @property int $map_id
+- * @property int $map_id
++ * @property int|null $map_id
   * @property string $state
-- * @property string $zipcode
-+ * @property string|null $zipcode
+  * @property string|null $zipcode
   *
-  * @mixin \EQ\Laravel\Geolocation\Models\Address
-  *
-diff --git a/src/Http/Requests/AddressStoreRequest.php b/src/Http/Requests/AddressStoreRequest.php
-index 44e4a93..e8f0b58 100644
---- a/src/Http/Requests/AddressStoreRequest.php
-+++ b/src/Http/Requests/AddressStoreRequest.php
-@@ -49,6 +49,7 @@ class AddressStoreRequest extends FormRequest
-             ],
-             'zipcode' => [
-                 'string',
-+                'nullable',
-             ],
-         ];
-     }
