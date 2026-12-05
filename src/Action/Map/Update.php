@@ -1,11 +1,11 @@
 <?php
 
-namespace EQ\Laravel\Geolocation\Actions;
+namespace EQ\Laravel\Geolocation\Action\Map;
 
 use EQ\Laravel\Geolocation\Models\Map;
 use Illuminate\Database\UniqueConstraintViolationException;
 
-class UpdateMap
+class Update
 {
     /**
      * Replace the Google place ID of a map; place_hash is recomputed on saving

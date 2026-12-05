@@ -1,10 +1,10 @@
 <?php
 
-namespace EQ\Laravel\Geolocation\Actions;
+namespace EQ\Laravel\Geolocation\Action\Map;
 
 use EQ\Laravel\Geolocation\Models\Map;
 
-class DeleteMap
+class Delete
 {
     /**
      * Delete a map; map_id is set to null on its addresses by the database

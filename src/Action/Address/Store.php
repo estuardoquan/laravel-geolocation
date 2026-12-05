@@ -1,11 +1,11 @@
 <?php
 
-namespace EQ\Laravel\Geolocation\Actions;
+namespace EQ\Laravel\Geolocation\Action\Address;
 
 use EQ\Laravel\Geolocation\Contracts\Address;
 use Illuminate\Support\Arr;
 
-class StoreAddress
+class Store
 {
     /**
      * Save a new address

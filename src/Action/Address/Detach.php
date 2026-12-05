@@ -1,13 +1,13 @@
 <?php
 
-namespace EQ\Laravel\Geolocation\Actions;
+namespace EQ\Laravel\Geolocation\Action\Address;
 
 use EQ\Laravel\Geolocation\Contracts\Address;
 use EQ\Laravel\Geolocation\Traits\HasAddresses;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
-class DetachAddress
+class Detach
 {
     /**
      * Detach an address from an owner through model_has_addresses; AddressPivot

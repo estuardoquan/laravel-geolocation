@@ -1,10 +1,10 @@
 <?php
 
-namespace EQ\Laravel\Geolocation\Actions;
+namespace EQ\Laravel\Geolocation\Action\Address;
 
 use EQ\Laravel\Geolocation\Contracts\Address;
 
-class DeleteAddress
+class Delete
 {
     /**
      * Delete an address for every model; its model_has_addresses rows are
