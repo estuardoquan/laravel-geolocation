@@ -4,11 +4,8 @@ namespace EQ\Laravel\Geolocation\Models;
 
 use EQ\Laravel\Geolocation\Contracts\Address as AddressContract;
 use EQ\Laravel\Geolocation\Exceptions\AddressDoesNotExist;
-use EQ\Laravel\Geolocation\AddressRegistrar;
 use EQ\Laravel\Geolocation\Database\Factories\AddressFactory;
-use EQ\Laravel\Geolocation\Traits\RefreshesAddressCache;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[UseFactory(AddressFactory::class)]
 class Address extends Model implements AddressContract
 {
-    use HasFactory, RefreshesAddressCache;
+    use HasFactory;
 
     protected $guarded = [];
 
@@ -62,21 +59,6 @@ class Address extends Model implements AddressContract
     }
 
     /**
-     * Get the current cached addresses.
-     */
-    protected static function getAddresses(array $params = [], bool $onlyOne = false): Collection
-    {
-        return app(AddressRegistrar::class)
-            ->setAddressClass(static::class)
-            ->getAddresses($params, $onlyOne);
-    }
-
-    protected static function getAddress(array $params = []): ?AddressContract
-    {
-        return static::getAddresses($params, true)->first();
-    }
-
-    /**
      * Find an address by its id.
      *
      * @return AddressContract|Address
@@ -85,9 +67,7 @@ class Address extends Model implements AddressContract
      */
     public static function findById(int|string $id): AddressContract
     {
-        $address = static::getAddress([
-            (new static)->getKeyName() => $id,
-        ]);
+        $address = static::query()->find($id);
 
         if (!$address) {
             throw AddressDoesNotExist::withId($id);

@@ -2,7 +2,6 @@
 
 namespace EQ\Laravel\Geolocation\Traits;
 
-use EQ\Laravel\Geolocation\AddressRegistrar;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 trait HasAddresses
@@ -26,7 +25,7 @@ trait HasAddresses
             'model',
             config('geolocation.table_names.model_has_addresses'),
             config('geolocation.column_names.model_morph_key'),
-            app(AddressRegistrar::class)->pivotAddress,
+            config('geolocation.column_names.address_pivot_key') ?: 'address_id',
         );
     }
 }

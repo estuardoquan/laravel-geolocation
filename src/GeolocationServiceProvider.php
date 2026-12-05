@@ -25,7 +25,7 @@ class GeolocationServiceProvider extends ServiceProvider
 
         $this->registerModelBindings();
 
-        $this->app->singleton(AddressRegistrar::class);
+        $this->app->singleton(MapRegistrar::class);
 
         // Load routes, migrations, or other resources if needed
         // $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
