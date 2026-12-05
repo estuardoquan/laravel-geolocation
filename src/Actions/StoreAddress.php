@@ -8,10 +8,9 @@ use Illuminate\Support\Arr;
 class StoreAddress
 {
     /**
-     * Save a new address and attach it to the owner. The map, the address and
-     * the model_has_addresses row are written in one transaction.
+     * Save a new address
      *
-     * @param  array<string, mixed>  $attributes  Validated AddressStoreRequest data; place_id is Google's place ID.
+     * @param  array<string>  $attributes
      *
      * @throws \InvalidArgumentException when the owner does not use HasAddresses.
      */
