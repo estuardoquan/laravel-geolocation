@@ -8,9 +8,7 @@ use Illuminate\Support\Arr;
 
 class StoreAddress
 {
-    public function __construct(protected AttachAddress $attachAddress)
-    {
-    }
+    public function __construct(protected AttachAddress $attachAddress) {}
 
     /**
      * Save a new address and attach it to the owner. The map, the address and
@@ -20,11 +18,11 @@ class StoreAddress
      *
      * @throws \InvalidArgumentException when the owner does not use HasAddresses.
      */
-    public function handle(Model $owner, array $attributes): Address
+    public function handle(array $attributes): Address
     {
         $addressClass = config('geolocation.models.address');
 
-        return (new $addressClass)->getConnection()->transaction(function () use ($owner, $attributes, $addressClass) {
+        return (new $addressClass)->getConnection()->transaction(function () use ($attributes, $addressClass) {
             $map = config('geolocation.models.map')::findOrCreateByPlaceId($attributes['place_id']);
 
             $address = new $addressClass(Arr::except($attributes, 'place_id'));
@@ -32,8 +30,6 @@ class StoreAddress
             $address->map()->associate($map);
 
             $address->save();
-
-            $this->attachAddress->handle($owner, $address);
 
             return $address;
         });
