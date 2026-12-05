@@ -10,7 +10,7 @@ namespace EQ\Laravel\Geolocation\Contracts;
  * @property string|null $line_2
  * @property int $map_id
  * @property string $state
- * @property string $zipcode
+ * @property string|null $zipcode
  *
  * @mixin \EQ\Laravel\Geolocation\Models\Address
  *

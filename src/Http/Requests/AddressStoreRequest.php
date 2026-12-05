@@ -49,6 +49,7 @@ class AddressStoreRequest extends FormRequest
             ],
             'zipcode' => [
                 'string',
+                'nullable',
             ],
         ];
     }
