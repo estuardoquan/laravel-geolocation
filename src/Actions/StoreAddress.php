@@ -15,16 +15,22 @@ class StoreAddress
      */
     public function handle(Model $owner, array $attributes): Address
     {
-        $map = config('geolocation.models.map')::findOrCreateByPlaceId($attributes['place_id']);
+        // if (! in_array(HasAddresses::class, class_uses_recursive($owner), true)) {
+        //     throw new InvalidArgumentException(get_class($owner) . ' does not use ' . HasAddresses::class);
+        // }
 
-        $address = new (config('geolocation.models.address'))(Arr::except($attributes, 'place_id'));
+        $addressClass = config('geolocation.models.address');
 
-        $address->map()->associate($map);
+        return (new $addressClass)->getConnection()->transaction(function () use ($owner, $attributes, $addressClass) {
+            $map = config('geolocation.models.map')::findOrCreateByPlaceId($attributes['place_id']);
 
-        $address->owner()->associate($owner);
+            $address = new $addressClass(Arr::except($attributes, 'place_id'));
+            $address->map()->associate($map);
+            $address->save();
 
-        $address->save();
+            $owner->addresses()->attach($address);
 
-        return $address;
+            return $address;
+        });
     }
 }
