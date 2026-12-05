@@ -23,6 +23,8 @@ return new class extends Migration
 
             $table->text('place_id'); // Google place ID, no maximum length
             $table->char('place_hash', 64)->unique(); // sha256 of place_id
+
+            $table->timestamps();
         });
 
         Schema::create($tableNames['addresses'], function (Blueprint $table) use ($tableNames) {
