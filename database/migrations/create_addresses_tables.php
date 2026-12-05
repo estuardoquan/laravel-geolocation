@@ -28,7 +28,7 @@ return new class extends Migration
         Schema::create($tableNames['addresses'], function (Blueprint $table) use ($tableNames) {
             $table->bigIncrements('id'); // address id
 
-            $table->unsignedBigInteger('map_id');
+            $table->unsignedBigInteger('map_id')->nullable();
 
             $table->string('city');
             $table->string('country');
@@ -42,7 +42,7 @@ return new class extends Migration
             $table->foreign('map_id')
                 ->references('id') // map id
                 ->on($tableNames['maps'])
-                ->cascadeOnDelete();
+                ->onDelete('set null');
         });
 
         Schema::create($tableNames['model_has_addresses'], function (Blueprint $table) use ($columnNames, $pivotAddress, $tableNames) {
