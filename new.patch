@@ -1,595 +1,369 @@
 diff --git a/config/geolocation.php b/config/geolocation.php
-index 7edb3d2..6e901e4 100644
+index 6e901e4..7ae6fd9 100644
 --- a/config/geolocation.php
 +++ b/config/geolocation.php
-@@ -82,20 +82,21 @@ return [
+@@ -82,15 +82,15 @@ return [
      'cache' => [
  
          /*
--         * By default all addresses are cached for 24 hours to speed up performance.
--         * When addresses are updated the cache is flushed automatically.
-+         * Maps (Google places) are cached one entry per map, keyed by place_hash,
-+         * for 24 hours by default. Addresses are not cached.
+-         * Maps (Google places) are cached one entry per map, keyed by place_hash,
+-         * for 24 hours by default. Addresses are not cached.
++         * By default all maps are cached for 24 hours to speed up performance.
++         * When maps are saved or deleted the cache is flushed automatically.
++         * Addresses are not cached.
           */
  
          'expiration_time' => \DateInterval::createFromDateString('24 hours'),
  
          /*
--         * The cache key used to store all addresses.
-+         * Prefix of the map cache keys. This key holds the cache generation;
-+         * forgetting it invalidates every cached map.
+-         * Prefix of the map cache keys. This key holds the cache generation;
+-         * forgetting it invalidates every cached map.
++         * The cache key used to store all maps.
           */
  
          'key' => 'estuardoquan.geolocations.cache',
- 
-         /*
--         * You may optionally indicate a specific cache driver to use for address caching
-+         * You may optionally indicate a specific cache driver to use for map caching
-          * using any of the `store` drivers listed in the cache.php config
-          * file. Using 'default' here means to use the `default` set in cache.php.
-          */
-diff --git a/src/AddressRegistrar.php b/src/AddressRegistrar.php
-deleted file mode 100644
-index 85e9d9f..0000000
---- a/src/AddressRegistrar.php
-+++ /dev/null
-@@ -1,261 +0,0 @@
--<?php
--
--namespace EQ\Laravel\Geolocation;
--
--use EQ\Laravel\Geolocation\Contracts\Address;
--use Illuminate\Cache\CacheManager;
--use Illuminate\Contracts\Cache\Repository;
--use Illuminate\Contracts\Cache\Store;
--use Illuminate\Database\Eloquent\Collection;
--
--class AddressRegistrar
--{
--    protected Repository $cache;
--
--    protected CacheManager $cacheManager;
--
--    protected string $addressClass;
--
--    protected Collection|array|null $addresses;
--
--    public string $pivotAddress;
--
--    public \DateInterval|int $cacheExpirationTime;
--
--    public string $cacheKey;
--
--    private array $alias = [];
--
--    private array $except = [];
--
--    /**
--     * AddressRegistrar constructor.
--     */
--    public function __construct(CacheManager $cacheManager)
--    {
--        $this->addressClass = config('geolocation.models.address');
--
--        $this->cacheManager = $cacheManager;
--
--        $this->initializeCache();
--    }
--
--    public function initializeCache(): void
--    {
--        $this->cacheExpirationTime = config('geolocation.cache.expiration_time')
--            ?: \DateInterval::createFromDateString('24 hours');
--
--        $this->cacheKey = config('geolocation.cache.key');
--
--        $this->pivotAddress = config('geolocation.column_names.address_pivot_key')
--            ?: 'address_id';
--
--        $this->cache = $this->getCacheStoreFromConfig();
--    }
--
--    protected function getCacheStoreFromConfig(): Repository
--    {
--        // the 'default' fallback here is from the geolocation.php config file,
--        // where 'default' means to use config(cache.default)
--        $cacheDriver = config('geolocation.cache.store', 'default');
--
--        // when 'default' is specified, no action is required since we already have the default instance
--        if ($cacheDriver === 'default') {
--            return $this->cacheManager->store();
--        }
--
--        // if an undefined cache store is specified, fallback to 'array' which is Laravel's closest equiv to 'none'
--        if (! \array_key_exists($cacheDriver, config('cache.stores'))) {
--            $cacheDriver = 'array';
--        }
--
--        return $this->cacheManager->store($cacheDriver);
--    }
--
--    /**
--     * Flush the cache.
--     */
--    public function forgetCachedAddresses(): bool
--    {
--        $this->clearAddressesCollection();
--
--        return $this->cache->forget($this->cacheKey);
--    }
--
--    /**
--     * Clear already-loaded addresses collection.
--     * This is only intended to be called by the GeolocationServiceProvider on boot,
--     * so that long-running instances like Octane or Swoole don't keep old data in memory.
--     */
--    public function clearAddressesCollection(): void
--    {
--        $this->addresses = null;
--    }
--
--    /**
--     * Load locations from cache
--     * And turns locations array into a \Illuminate\Database\Eloquent\Collection
--     */
--    private function loadAddresses(): void
--    {
--        if ($this->addresses ?? null) {
--            return;
--        }
--
--        $this->addresses = $this->cache->remember(
--            $this->cacheKey,
--            $this->cacheExpirationTime,
--            fn() => $this->getSerializedAddressesForCache()
--        );
--
--        $this->alias = $this->addresses['alias'];
--
--        $this->addresses = $this->getHydratedAddressesCollection();
--
--        $this->alias = $this->except = [];
--    }
--
--    /**
--     * Get the addresses based on the passed params.
--     */
--    public function getAddresses(array $params = [], bool $onlyOne = false): Collection
--    {
--        $this->loadAddresses();
--
--        $method = $onlyOne ? 'first' : 'filter';
--
--        $addresses = $this->addresses->{$method}(
--            static function ($address) use ($params) {
--                foreach ($params as $attr => $value) {
--                    if ($address->getAttribute($attr) != $value) {
--                        return false;
--                    }
--                }
--
--                return true;
--            }
--        );
--
--        if ($onlyOne) {
--            $addresses = new Collection($addresses ? [$addresses] : []);
--        }
--
--        return $addresses;
--    }
--
--    public function setAddressClass($addressClass)
--    {
--        $this->addressClass = $addressClass;
--
--        config()->set('geolocation.models.address', $addressClass);
--
--        app()->bind(Address::class, $addressClass);
--
--        return $this;
--    }
--
--    public function getAddressClass(): string
--    {
--        return $this->addressClass;
--    }
--
--    public function getCacheRepository(): Repository
--    {
--        return $this->cache;
--    }
--
--    public function getCacheStore(): Store
--    {
--        return $this->cache->getStore();
--    }
--
--    protected function getAddress(): Collection
--    {
--        return $this->addressClass::select()->get();
--    }
--
--    /**
--     * Changes array keys with alias
--     */
--    private function aliasedArray($model): array
--    {
--        return collect(is_array($model) ? $model : $model->getAttributes())
--            ->except($this->except)
--            ->keyBy(fn($v, $k) => $this->alias[$k] ?? $k)
--            ->all();
--    }
--
--    /**
--     * Array for cache alias
--     */
--    private function aliasModelFields($newKeys = []): void
--    {
--        $i = 0;
--        $a = ! count($this->alias) ? range('a', 'm') : range('n', 'z');
--
--        $k = (object) $newKeys;
--
--        foreach (array_keys($k->getAttributes()) as $v) {
--            if (! isset($this->alias[$v])) {
--                $this->alias[$v] = $a[$i++] ?? $v;
--            }
--        }
--
--        $this->alias = array_diff_key($this->alias, array_flip($this->except));
--    }
--
--    /*
--     * Make the cache smaller using an array with only required fields
--     */
--    private function getSerializedAddressesForCache(): array
--    {
--        $this->except = config('geolocation.cache.column_names_except', [
--            'created_at',
--            'updated_at',
--            'deleted_at'
--        ]);
--
--        $locations = $this->getAddress()
--            ->map(function ($address) {
--                if (!$this->alias) {
--                    $this->aliasModelFields($address);
--                }
--
--                return $this->aliasedArray($address);
--            })->all();
--
--        return ['alias' => array_flip($this->alias)] + compact('locations');
--    }
--
--    private function getHydratedAddressesCollection(): Collection
--    {
--        $locationInstance = (new ($this->getAddressClass())())->newInstance([], true);
--
--        return Collection::make(array_map(
--            fn($item) => (clone $locationInstance)
--                ->setRawAttributes($this->aliasedArray(array_diff_key($item, ['o' => 0])), true),
--            $this->addresses['locations']
--        ));
--    }
--
--    public static function isUid($value): bool
--    {
--        if (! is_string($value) || empty(trim($value))) {
--            return false;
--        }
--
--        // check if is UUID/GUID
--        $uid = preg_match('/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iD', $value) > 0;
--        if ($uid) {
--            return true;
--        }
--
--        // check if is ULID
--        $ulid = strlen($value) == 26 && strspn($value, '0123456789ABCDEFGHJKMNPQRSTVWXYZabcdefghjkmnpqrstvwxyz') == 26 && $value[0] <= '7';
--        if ($ulid) {
--            return true;
--        }
--
--        return false;
--    }
--}
-diff --git a/src/GeolocationServiceProvider.php b/src/GeolocationServiceProvider.php
-index d6c44dc..f451b93 100644
---- a/src/GeolocationServiceProvider.php
-+++ b/src/GeolocationServiceProvider.php
-@@ -25,7 +25,7 @@ class GeolocationServiceProvider extends ServiceProvider
- 
-         $this->registerModelBindings();
- 
--        $this->app->singleton(AddressRegistrar::class);
-+        $this->app->singleton(MapRegistrar::class);
- 
-         // Load routes, migrations, or other resources if needed
-         // $this->loadRoutesFrom(__DIR__ . '/../routes/web.php');
 diff --git a/src/MapRegistrar.php b/src/MapRegistrar.php
-new file mode 100644
-index 0000000..5049f86
---- /dev/null
+index 5049f86..f01b94a 100644
+--- a/src/MapRegistrar.php
 +++ b/src/MapRegistrar.php
-@@ -0,0 +1,110 @@
-+<?php
-+
-+namespace EQ\Laravel\Geolocation;
-+
-+use Closure;
-+use DateInterval;
-+use Illuminate\Cache\CacheManager;
-+use Illuminate\Contracts\Cache\Repository;
-+use Illuminate\Contracts\Cache\Store;
-+use Illuminate\Support\Str;
-+
-+/**
-+ * Cache of maps (Google places), one entry per map, keyed by place_hash.
-+ *
-+ * Entry keys: "{cache.key}.{generation}.{place_hash}". The generation is stored
-+ * under cache.key itself; forgetting cache.key starts a new generation, which
-+ * invalidates every cached map at once.
-+ */
-+class MapRegistrar
-+{
-+    protected Repository $cache;
-+
-+    public DateInterval|int $cacheExpirationTime;
-+
-+    public string $cacheKey;
-+
-+    public function __construct(protected CacheManager $cacheManager)
-+    {
-+        $this->initializeCache();
-+    }
-+
-+    public function initializeCache(): void
-+    {
-+        $this->cacheExpirationTime = config('geolocation.cache.expiration_time')
-+            ?: DateInterval::createFromDateString('24 hours');
-+
-+        $this->cacheKey = config('geolocation.cache.key');
-+
-+        $this->cache = $this->getCacheStoreFromConfig();
-+    }
-+
-+    protected function getCacheStoreFromConfig(): Repository
-+    {
-+        // the 'default' fallback here is from the geolocation.php config file,
-+        // where 'default' means to use config(cache.default)
-+        $cacheDriver = config('geolocation.cache.store', 'default');
-+
-+        // when 'default' is specified, no action is required since we already have the default instance
-+        if ($cacheDriver === 'default') {
-+            return $this->cacheManager->store();
-+        }
-+
-+        // if an undefined cache store is specified, fallback to 'array' which is Laravel's closest equiv to 'none'
-+        if (! \array_key_exists($cacheDriver, config('cache.stores'))) {
-+            $cacheDriver = 'array';
-+        }
-+
-+        return $this->cacheManager->store($cacheDriver);
-+    }
-+
-+    /**
-+     * Get the cached attributes of the map for a place hash, or cache the callback's result.
-+     *
-+     * @param  Closure(): array<string, mixed>  $callback
-+     * @return array<string, mixed>
-+     */
-+    public function rememberMap(string $placeHash, Closure $callback): array
-+    {
-+        return $this->cache->remember($this->mapKey($placeHash), $this->cacheExpirationTime, $callback);
-+    }
-+
-+    /**
-+     * Forget the cached map for a place hash.
-+     */
-+    public function forgetCachedMap(string $placeHash): bool
-+    {
-+        return $this->cache->forget($this->mapKey($placeHash));
-+    }
-+
-+    /**
-+     * Forget every cached map: the next read starts a new generation.
-+     */
-+    public function forgetCachedMaps(): bool
-+    {
-+        return $this->cache->forget($this->cacheKey);
-+    }
-+
-+    /**
-+     * The cache key of the map for a place hash.
-+     */
-+    public function mapKey(string $placeHash): string
-+    {
-+        return $this->cacheKey.'.'.$this->generation().'.'.$placeHash;
-+    }
-+
-+    protected function generation(): string
-+    {
-+        return $this->cache->rememberForever($this->cacheKey, fn () => Str::random(16));
-+    }
-+
-+    public function getCacheRepository(): Repository
-+    {
-+        return $this->cache;
-+    }
-+
-+    public function getCacheStore(): Store
-+    {
-+        return $this->cache->getStore();
-+    }
-+}
-diff --git a/src/Models/Address.php b/src/Models/Address.php
-index 109b1a9..b24ea0a 100644
---- a/src/Models/Address.php
-+++ b/src/Models/Address.php
-@@ -4,11 +4,8 @@ namespace EQ\Laravel\Geolocation\Models;
+@@ -2,37 +2,45 @@
  
- use EQ\Laravel\Geolocation\Contracts\Address as AddressContract;
- use EQ\Laravel\Geolocation\Exceptions\AddressDoesNotExist;
--use EQ\Laravel\Geolocation\AddressRegistrar;
- use EQ\Laravel\Geolocation\Database\Factories\AddressFactory;
--use EQ\Laravel\Geolocation\Traits\RefreshesAddressCache;
- use Illuminate\Database\Eloquent\Attributes\UseFactory;
--use Illuminate\Database\Eloquent\Collection;
- use Illuminate\Database\Eloquent\Factories\HasFactory;
- use Illuminate\Database\Eloquent\Model;
- use Illuminate\Database\Eloquent\Relations\BelongsTo;
-@@ -16,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
- #[UseFactory(AddressFactory::class)]
- class Address extends Model implements AddressContract
+ namespace EQ\Laravel\Geolocation;
+ 
+-use Closure;
+-use DateInterval;
+ use Illuminate\Cache\CacheManager;
+ use Illuminate\Contracts\Cache\Repository;
+ use Illuminate\Contracts\Cache\Store;
+-use Illuminate\Support\Str;
+-
+-/**
+- * Cache of maps (Google places), one entry per map, keyed by place_hash.
+- *
+- * Entry keys: "{cache.key}.{generation}.{place_hash}". The generation is stored
+- * under cache.key itself; forgetting cache.key starts a new generation, which
+- * invalidates every cached map at once.
+- */
++use Illuminate\Database\Eloquent\Collection;
++
+ class MapRegistrar
  {
--    use HasFactory, RefreshesAddressCache;
-+    use HasFactory;
+     protected Repository $cache;
  
-     protected $guarded = [];
+-    public DateInterval|int $cacheExpirationTime;
++    protected CacheManager $cacheManager;
++
++    protected string $mapClass;
++
++    protected Collection|array|null $maps;
++
++    public \DateInterval|int $cacheExpirationTime;
  
-@@ -61,21 +58,6 @@ class Address extends Model implements AddressContract
-         return $this->belongsTo(config('geolocation.models.map'), 'map_id');
+     public string $cacheKey;
+ 
+-    public function __construct(protected CacheManager $cacheManager)
++    private array $alias = [];
++
++    private array $except = [];
++
++    /**
++     * MapRegistrar constructor.
++     */
++    public function __construct(CacheManager $cacheManager)
+     {
++        $this->mapClass = config('geolocation.models.map');
++
++        $this->cacheManager = $cacheManager;
++
+         $this->initializeCache();
      }
  
--    /**
--     * Get the current cached addresses.
--     */
--    protected static function getAddresses(array $params = [], bool $onlyOne = false): Collection
--    {
--        return app(AddressRegistrar::class)
--            ->setAddressClass(static::class)
--            ->getAddresses($params, $onlyOne);
--    }
--
--    protected static function getAddress(array $params = []): ?AddressContract
--    {
--        return static::getAddresses($params, true)->first();
--    }
--
-     /**
-      * Find an address by its id.
-      *
-@@ -85,9 +67,7 @@ class Address extends Model implements AddressContract
-      */
-     public static function findById(int|string $id): AddressContract
+     public function initializeCache(): void
      {
--        $address = static::getAddress([
--            (new static)->getKeyName() => $id,
--        ]);
-+        $address = static::query()->find($id);
+         $this->cacheExpirationTime = config('geolocation.cache.expiration_time')
+-            ?: DateInterval::createFromDateString('24 hours');
++            ?: \DateInterval::createFromDateString('24 hours');
  
-         if (!$address) {
-             throw AddressDoesNotExist::withId($id);
+         $this->cacheKey = config('geolocation.cache.key');
+ 
+@@ -59,43 +67,78 @@ class MapRegistrar
+     }
+ 
+     /**
+-     * Get the cached attributes of the map for a place hash, or cache the callback's result.
+-     *
+-     * @param  Closure(): array<string, mixed>  $callback
+-     * @return array<string, mixed>
++     * Flush the cache.
+      */
+-    public function rememberMap(string $placeHash, Closure $callback): array
++    public function forgetCachedMaps(): bool
+     {
+-        return $this->cache->remember($this->mapKey($placeHash), $this->cacheExpirationTime, $callback);
++        $this->clearMapsCollection();
++
++        return $this->cache->forget($this->cacheKey);
+     }
+ 
+     /**
+-     * Forget the cached map for a place hash.
++     * Clear the already-loaded maps collection, so that long-running instances
++     * like Octane or Swoole don't keep old data in memory.
+      */
+-    public function forgetCachedMap(string $placeHash): bool
++    public function clearMapsCollection(): void
+     {
+-        return $this->cache->forget($this->mapKey($placeHash));
++        $this->maps = null;
+     }
+ 
+     /**
+-     * Forget every cached map: the next read starts a new generation.
++     * Load maps from cache
++     * And turns maps array into a \Illuminate\Database\Eloquent\Collection
+      */
+-    public function forgetCachedMaps(): bool
++    private function loadMaps(): void
+     {
+-        return $this->cache->forget($this->cacheKey);
++        if ($this->maps ?? null) {
++            return;
++        }
++
++        $this->maps = $this->cache->remember(
++            $this->cacheKey,
++            $this->cacheExpirationTime,
++            fn() => $this->getSerializedMapsForCache()
++        );
++
++        $this->alias = $this->maps['alias'];
++
++        $this->maps = $this->getHydratedMapsCollection();
++
++        $this->alias = $this->except = [];
+     }
+ 
+     /**
+-     * The cache key of the map for a place hash.
++     * Get the maps based on the passed params.
+      */
+-    public function mapKey(string $placeHash): string
++    public function getMaps(array $params = [], bool $onlyOne = false): Collection
+     {
+-        return $this->cacheKey.'.'.$this->generation().'.'.$placeHash;
++        $this->loadMaps();
++
++        $method = $onlyOne ? 'first' : 'filter';
++
++        $maps = $this->maps->{$method}(
++            static function ($map) use ($params) {
++                foreach ($params as $attr => $value) {
++                    if ((string) $map->getAttribute($attr) !== (string) $value) {
++                        return false;
++                    }
++                }
++
++                return true;
++            }
++        );
++
++        if ($onlyOne) {
++            $maps = new Collection($maps ? [$maps] : []);
++        }
++
++        return $maps;
+     }
+ 
+-    protected function generation(): string
++    public function getMapClass(): string
+     {
+-        return $this->cache->rememberForever($this->cacheKey, fn () => Str::random(16));
++        return $this->mapClass;
+     }
+ 
+     public function getCacheRepository(): Repository
+@@ -107,4 +150,73 @@ class MapRegistrar
+     {
+         return $this->cache->getStore();
+     }
++
++    protected function getMapsFromDatabase(): Collection
++    {
++        return $this->mapClass::select()->get();
++    }
++
++    /**
++     * Changes array keys with alias
++     */
++    private function aliasedArray($model): array
++    {
++        return collect(is_array($model) ? $model : $model->getAttributes())
++            ->except($this->except)
++            ->keyBy(fn($v, $k) => $this->alias[$k] ?? $k)
++            ->all();
++    }
++
++    /**
++     * Array for cache alias
++     */
++    private function aliasModelFields($newKeys = []): void
++    {
++        $i = 0;
++        $a = ! count($this->alias) ? range('a', 'm') : range('n', 'z');
++
++        $k = (object) $newKeys;
++
++        foreach (array_keys($k->getAttributes()) as $v) {
++            if (! isset($this->alias[$v])) {
++                $this->alias[$v] = $a[$i++] ?? $v;
++            }
++        }
++
++        $this->alias = array_diff_key($this->alias, array_flip($this->except));
++    }
++
++    /*
++     * Make the cache smaller using an array with only required fields
++     */
++    private function getSerializedMapsForCache(): array
++    {
++        $this->except = config('geolocation.cache.column_names_except', [
++            'created_at',
++            'updated_at',
++            'deleted_at'
++        ]);
++
++        $maps = $this->getMapsFromDatabase()
++            ->map(function ($map) {
++                if (!$this->alias) {
++                    $this->aliasModelFields($map);
++                }
++
++                return $this->aliasedArray($map);
++            })->all();
++
++        return ['alias' => array_flip($this->alias)] + compact('maps');
++    }
++
++    private function getHydratedMapsCollection(): Collection
++    {
++        $mapInstance = (new ($this->getMapClass())())->newInstance([], true);
++
++        return Collection::make(array_map(
++            fn($item) => (clone $mapInstance)
++                ->setRawAttributes($this->aliasedArray($item), true),
++            $this->maps['maps']
++        ));
++    }
+ }
 diff --git a/src/Models/Map.php b/src/Models/Map.php
-index 7f099c2..8f33b7f 100644
+index 8f33b7f..07dd8cf 100644
 --- a/src/Models/Map.php
 +++ b/src/Models/Map.php
-@@ -2,6 +2,7 @@
- 
+@@ -3,6 +3,8 @@
  namespace EQ\Laravel\Geolocation\Models;
  
-+use EQ\Laravel\Geolocation\MapRegistrar;
+ use EQ\Laravel\Geolocation\MapRegistrar;
++use EQ\Laravel\Geolocation\Traits\RefreshesMapCache;
++use Illuminate\Database\Eloquent\Collection;
  use Illuminate\Database\Eloquent\Model;
  use Illuminate\Database\Eloquent\Relations\HasMany;
  
-@@ -33,6 +34,9 @@ class Map extends Model
+@@ -15,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
+  */
+ class Map extends Model
+ {
++    use RefreshesMapCache;
++
+     public $timestamps = false;
+ 
+     protected $fillable = [
+@@ -34,9 +38,6 @@ class Map extends Model
          static::saving(function (Map $map) {
              $map->place_hash = static::hashPlaceId($map->place_id);
          });
-+
-+        static::saved(fn (Map $map) => $map->forgetCachedMap());
-+        static::deleted(fn (Map $map) => $map->forgetCachedMap());
+-
+-        static::saved(fn (Map $map) => $map->forgetCachedMap());
+-        static::deleted(fn (Map $map) => $map->forgetCachedMap());
      }
  
      /**
-@@ -44,14 +48,39 @@ class Map extends Model
+@@ -48,39 +49,30 @@ class Map extends Model
      }
  
      /**
--     * Find the map for a Google place ID, or create it.
-+     * Find the map for a Google place ID, or create it. Served from the map cache
-+     * (MapRegistrar) when present.
+-     * Find the map for a Google place ID, or create it. Served from the map cache
+-     * (MapRegistrar) when present.
++     * Get the current cached maps.
       */
-     public static function findOrCreateByPlaceId(string $placeId): static
+-    public static function findOrCreateByPlaceId(string $placeId): static
++    protected static function getMaps(array $params = [], bool $onlyOne = false): Collection
      {
--        return static::query()->firstOrCreate(
--            ['place_hash' => static::hashPlaceId($placeId)],
--            ['place_id' => $placeId],
+-        $placeHash = static::hashPlaceId($placeId);
+-
+-        $attributes = app(MapRegistrar::class)->rememberMap(
+-            $placeHash,
+-            fn () => static::query()->firstOrCreate(
+-                ['place_hash' => $placeHash],
+-                ['place_id' => $placeId],
+-            )->getAttributes(),
+-        );
++        return app(MapRegistrar::class)->getMaps($params, $onlyOne);
++    }
+ 
+-        return (new static)->newFromBuilder($attributes);
++    protected static function getMap(array $params = []): ?Map
++    {
++        return static::getMaps($params, true)->first();
+     }
+ 
+     /**
+-     * Forget this map's cache entry, under its current and its original place_hash.
++     * Find the map for a Google place ID in the cached maps, or create it.
+      */
+-    public function forgetCachedMap(): void
++    public static function findOrCreateByPlaceId(string $placeId): static
+     {
+-        $registrar = app(MapRegistrar::class);
+-
+-        $placeHashes = array_unique(array_filter([
+-            $this->place_hash,
+-            $this->getOriginal('place_hash'),
+-        ]));
 +        $placeHash = static::hashPlaceId($placeId);
-+
-+        $attributes = app(MapRegistrar::class)->rememberMap(
-+            $placeHash,
-+            fn () => static::query()->firstOrCreate(
+ 
+-        foreach ($placeHashes as $placeHash) {
+-            $registrar->forgetCachedMap($placeHash);
+-        }
++        return static::getMap(['place_hash' => $placeHash])
++            ?? static::query()->firstOrCreate(
 +                ['place_hash' => $placeHash],
 +                ['place_id' => $placeId],
-+            )->getAttributes(),
-         );
-+
-+        return (new static)->newFromBuilder($attributes);
-+    }
-+
-+    /**
-+     * Forget this map's cache entry, under its current and its original place_hash.
-+     */
-+    public function forgetCachedMap(): void
-+    {
-+        $registrar = app(MapRegistrar::class);
-+
-+        $placeHashes = array_unique(array_filter([
-+            $this->place_hash,
-+            $this->getOriginal('place_hash'),
-+        ]));
-+
-+        foreach ($placeHashes as $placeHash) {
-+            $registrar->forgetCachedMap($placeHash);
-+        }
++            );
      }
  
      public function addresses(): HasMany
-diff --git a/src/Traits/HasAddresses.php b/src/Traits/HasAddresses.php
-index 2fcb2d3..5232454 100644
---- a/src/Traits/HasAddresses.php
-+++ b/src/Traits/HasAddresses.php
-@@ -2,7 +2,6 @@
- 
- namespace EQ\Laravel\Geolocation\Traits;
- 
--use EQ\Laravel\Geolocation\AddressRegistrar;
- use Illuminate\Database\Eloquent\Relations\BelongsToMany;
- 
- trait HasAddresses
-@@ -26,7 +25,7 @@ trait HasAddresses
-             'model',
-             config('geolocation.table_names.model_has_addresses'),
-             config('geolocation.column_names.model_morph_key'),
--            app(AddressRegistrar::class)->pivotAddress,
-+            config('geolocation.column_names.address_pivot_key') ?: 'address_id',
-         );
-     }
- }
-diff --git a/src/Traits/RefreshesAddressCache.php b/src/Traits/RefreshesAddressCache.php
-deleted file mode 100644
-index 1388760..0000000
---- a/src/Traits/RefreshesAddressCache.php
-+++ /dev/null
-@@ -1,18 +0,0 @@
--<?php
--
--namespace EQ\Laravel\Geolocation\Traits;
--
--use EQ\Laravel\Geolocation\AddressRegistrar;
--
--trait RefreshesAddressCache
--{
--    public static function bootRefreshesAddressCache()
--    {
--        $forgerCache = function () {
--            return app(AddressRegistrar::class)->forgetCachedAddresses();
--        };
--
--        static::saved($forgerCache);
--        static::deleted($forgerCache);
--    }
--}
+diff --git a/src/Traits/RefreshesMapCache.php b/src/Traits/RefreshesMapCache.php
+new file mode 100644
+index 0000000..737c719
+--- /dev/null
++++ b/src/Traits/RefreshesMapCache.php
+@@ -0,0 +1,18 @@
++<?php
++
++namespace EQ\Laravel\Geolocation\Traits;
++
++use EQ\Laravel\Geolocation\MapRegistrar;
++
++trait RefreshesMapCache
++{
++    public static function bootRefreshesMapCache()
++    {
++        $forgetCache = function () {
++            return app(MapRegistrar::class)->forgetCachedMaps();
++        };
++
++        static::saved($forgetCache);
++        static::deleted($forgetCache);
++    }
++}

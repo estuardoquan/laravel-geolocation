@@ -82,15 +82,15 @@ return [
     'cache' => [
 
         /*
-         * Maps (Google places) are cached one entry per map, keyed by place_hash,
-         * for 24 hours by default. Addresses are not cached.
+         * By default all maps are cached for 24 hours to speed up performance.
+         * When maps are saved or deleted the cache is flushed automatically.
+         * Addresses are not cached.
          */
 
         'expiration_time' => \DateInterval::createFromDateString('24 hours'),
 
         /*
-         * Prefix of the map cache keys. This key holds the cache generation;
-         * forgetting it invalidates every cached map.
+         * The cache key used to store all maps.
          */
 
         'key' => 'estuardoquan.geolocations.cache',

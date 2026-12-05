@@ -3,6 +3,8 @@
 namespace EQ\Laravel\Geolocation\Models;
 
 use EQ\Laravel\Geolocation\MapRegistrar;
+use EQ\Laravel\Geolocation\Traits\RefreshesMapCache;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -15,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Map extends Model
 {
+    use RefreshesMapCache;
+
     public $timestamps = false;
 
     protected $fillable = [
@@ -34,9 +38,6 @@ class Map extends Model
         static::saving(function (Map $map) {
             $map->place_hash = static::hashPlaceId($map->place_id);
         });
-
-        static::saved(fn (Map $map) => $map->forgetCachedMap());
-        static::deleted(fn (Map $map) => $map->forgetCachedMap());
     }
 
     /**
@@ -48,39 +49,30 @@ class Map extends Model
     }
 
     /**
-     * Find the map for a Google place ID, or create it. Served from the map cache
-     * (MapRegistrar) when present.
+     * Get the current cached maps.
+     */
+    protected static function getMaps(array $params = [], bool $onlyOne = false): Collection
+    {
+        return app(MapRegistrar::class)->getMaps($params, $onlyOne);
+    }
+
+    protected static function getMap(array $params = []): ?Map
+    {
+        return static::getMaps($params, true)->first();
+    }
+
+    /**
+     * Find the map for a Google place ID in the cached maps, or create it.
      */
     public static function findOrCreateByPlaceId(string $placeId): static
     {
         $placeHash = static::hashPlaceId($placeId);
 
-        $attributes = app(MapRegistrar::class)->rememberMap(
-            $placeHash,
-            fn () => static::query()->firstOrCreate(
+        return static::getMap(['place_hash' => $placeHash])
+            ?? static::query()->firstOrCreate(
                 ['place_hash' => $placeHash],
                 ['place_id' => $placeId],
-            )->getAttributes(),
-        );
-
-        return (new static)->newFromBuilder($attributes);
-    }
-
-    /**
-     * Forget this map's cache entry, under its current and its original place_hash.
-     */
-    public function forgetCachedMap(): void
-    {
-        $registrar = app(MapRegistrar::class);
-
-        $placeHashes = array_unique(array_filter([
-            $this->place_hash,
-            $this->getOriginal('place_hash'),
-        ]));
-
-        foreach ($placeHashes as $placeHash) {
-            $registrar->forgetCachedMap($placeHash);
-        }
+            );
     }
 
     public function addresses(): HasMany
