@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 #[UseFactory(AddressFactory::class)]
 class Address extends Model implements AddressContract
@@ -31,7 +30,6 @@ class Address extends Model implements AddressContract
         'place_id',
         'state',
         'zipcode',
-        'model_type',
     ];
 
     /**
@@ -46,20 +44,12 @@ class Address extends Model implements AddressContract
         parent::boot();
 
         static::saving(function ($model) {
-            $k = config('geolocation.column_names.owner_morph_key');
-
             $address = static::getAddress([
                 'place_id' => $model->place_id,
-                'model_type' => $model->model_type,
-                $k => $model->{$k},
             ]);
 
             if ($address && $model->id !== $address->id) {
-                throw AddressAlreadyExists::create(
-                    $model->place_id,
-                    $model->model_type,
-                    $model->{$k},
-                );
+                throw AddressAlreadyExists::create($model->place_id);
 
                 return false;
             }
@@ -71,8 +61,6 @@ class Address extends Model implements AddressContract
         parent::__construct($attributes);
 
         $this->guarded[] = $this->primaryKey;
-
-        $this->fillable[] = config('geolocation.column_names.owner_morph_key');
 
         $this->table = config('geolocation.table_names.addresses') ?: parent::getTable();
     }
@@ -88,16 +76,6 @@ class Address extends Model implements AddressContract
             'latitude' => 'float',
             'longitude' => 'float',
         ];
-    }
-
-    public function owner(): MorphTo
-    {
-        return $this->morphTo(
-            null,
-            'model_type',
-            config('geolocation.column_names.owner_morph_key'),
-            $this->getKeyName(),
-        );
     }
 
     /**

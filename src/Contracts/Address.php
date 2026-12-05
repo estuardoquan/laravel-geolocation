@@ -2,8 +2,6 @@
 
 namespace EQ\Laravel\Geolocation\Contracts;
 
-use Illuminate\Database\Eloquent\Relations\MorphTo;
-
 /**
  * @property int|string $id
  * @property string $city
@@ -22,8 +20,6 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  */
 interface Address
 {
-    public function owner(): MorphTo;
-
     /**
      * Find an address by its id.
      *

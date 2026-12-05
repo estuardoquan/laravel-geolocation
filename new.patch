@@ -1,0 +1,135 @@
+diff --git a/config/geolocation.php b/config/geolocation.php
+index a7c4fb1..a9355df 100644
+--- a/config/geolocation.php
++++ b/config/geolocation.php
+@@ -36,12 +36,2 @@ return [
+ 
+-        /*
+-         * Change this if you want to name the related model primary key other than
+-         * `model_id`.
+-         *
+-         * For example, this would be nice if your primary keys are all UUIDs. In
+-         * that case, name this `model_uuid`.
+-         */
+-
+-        'owner_morph_key' => 'model_id',
+-
+         /*
+diff --git a/src/Contracts/Address.php b/src/Contracts/Address.php
+index 007c093..845a861 100644
+--- a/src/Contracts/Address.php
++++ b/src/Contracts/Address.php
+@@ -4,4 +4,2 @@ namespace EQ\Laravel\Geolocation\Contracts;
+ 
+-use Illuminate\Database\Eloquent\Relations\MorphTo;
+-
+ /**
+@@ -24,4 +22,2 @@ interface Address
+ {
+-    public function owner(): MorphTo;
+-
+     /**
+diff --git a/src/Exceptions/AddressAlreadyExists.php b/src/Exceptions/AddressAlreadyExists.php
+index 93e38a2..bbdd598 100644
+--- a/src/Exceptions/AddressAlreadyExists.php
++++ b/src/Exceptions/AddressAlreadyExists.php
+@@ -8,10 +8,6 @@ class AddressAlreadyExists extends InvalidArgumentException
+ {
+-    public static function create(string $place_id, string $model_type, string $model_id)
++    public static function create(string $place_id)
+     {
+-        $t = explode('\\', $model_type);
+-
+-        return new static(__('An address with place id `:place_id` for model `:model_type` with id `:model_id` already exists.', [
++        return new static(__('An address with place id `:place_id` already exists.', [
+             'place_id' => $place_id,
+-            'model_type' => array_pop($t),
+-            'model_id' => $model_id,
+         ]));
+diff --git a/src/Models/Address.php b/src/Models/Address.php
+index af202dc..7672e23 100644
+--- a/src/Models/Address.php
++++ b/src/Models/Address.php
+@@ -14,3 +14,2 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
+ use Illuminate\Database\Eloquent\Model;
+-use Illuminate\Database\Eloquent\Relations\MorphTo;
+ 
+@@ -33,3 +32,2 @@ class Address extends Model implements AddressContract
+         'zipcode',
+-        'model_type',
+     ];
+@@ -48,8 +46,4 @@ class Address extends Model implements AddressContract
+         static::saving(function ($model) {
+-            $k = config('geolocation.column_names.owner_morph_key');
+-
+             $address = static::getAddress([
+                 'place_id' => $model->place_id,
+-                'model_type' => $model->model_type,
+-                $k => $model->{$k},
+             ]);
+@@ -57,7 +51,3 @@ class Address extends Model implements AddressContract
+             if ($address && $model->id !== $address->id) {
+-                throw AddressAlreadyExists::create(
+-                    $model->place_id,
+-                    $model->model_type,
+-                    $model->{$k},
+-                );
++                throw AddressAlreadyExists::create($model->place_id);
+ 
+@@ -74,4 +64,2 @@ class Address extends Model implements AddressContract
+ 
+-        $this->fillable[] = config('geolocation.column_names.owner_morph_key');
+-
+         $this->table = config('geolocation.table_names.addresses') ?: parent::getTable();
+@@ -92,12 +80,2 @@ class Address extends Model implements AddressContract
+ 
+-    public function owner(): MorphTo
+-    {
+-        return $this->morphTo(
+-            null,
+-            'model_type',
+-            config('geolocation.column_names.owner_morph_key'),
+-            $this->getKeyName(),
+-        );
+-    }
+-
+     /**
+diff --git a/src/Traits/OwnsAddresses.php b/src/Traits/OwnsAddresses.php
+deleted file mode 100644
+index 5e5d6f2..0000000
+--- a/src/Traits/OwnsAddresses.php
++++ /dev/null
+@@ -1,33 +0,0 @@
+-<?php
+-
+-namespace EQ\Laravel\Geolocation\Traits;
+-
+-use EQ\Laravel\Geolocation\AddressRegistrar;
+-use Illuminate\Database\Eloquent\Model;
+-use Illuminate\Database\Eloquent\Relations\MorphMany;
+-
+-trait OwnsAddresses
+-{
+-    public function addresses(): MorphMany
+-    {
+-        $relation = $this->morphMany(
+-            config('geolocation.models.address'),
+-            'model',
+-            'model_type',
+-            config('geolocation.column_names.owner_morph_key'),
+-        );
+-
+-        return $relation;
+-    }
+-
+-    public function getAddressesAttribute()
+-    {
+-        $model = $this->addresses()->getModel();
+-
+-
+-        return $model::getAddresses([
+-            'model_type' => static::class,
+-            config('geolocation.column_names.owner_morph_key') => $this->getKey(),
+-        ]);
+-    }
+-}
