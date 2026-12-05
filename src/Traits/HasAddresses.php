@@ -2,6 +2,7 @@
 
 namespace EQ\Laravel\Geolocation\Traits;
 
+use EQ\Laravel\Geolocation\Models\AddressPivot;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 trait HasAddresses
@@ -26,6 +27,6 @@ trait HasAddresses
             config('geolocation.table_names.model_has_addresses'),
             config('geolocation.column_names.model_morph_key'),
             config('geolocation.column_names.address_pivot_key') ?: 'address_id',
-        );
+        )->using(AddressPivot::class);
     }
 }
