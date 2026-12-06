@@ -9,11 +9,11 @@ class InstallCommand extends Command
     protected $signature = 'geolocation:install
                             {--uuid : Publish the models with HasUuids, point the config at them and use UUID keys in the published migration}';
 
-    protected $description = 'Publish the geolocation config and migration';
+    protected $description = 'Publish the geolocation config, migration and address components';
 
     public function handle(): int
     {
-        $tags = ['geolocation-config', 'geolocation-migrations'];
+        $tags = ['geolocation-config', 'geolocation-migrations', 'geolocation-addresses'];
 
         if ($this->option('uuid')) {
             $tags[] = 'geolocation-models';

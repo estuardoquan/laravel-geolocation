@@ -56,6 +56,10 @@ class GeolocationServiceProvider extends ServiceProvider
             __DIR__ . '/../stubs/models/app/Models/Address.php' => app_path('Models/Address.php'),
             __DIR__ . '/../stubs/models/app/Models/Map.php' => app_path('Models/Map.php'),
         ], 'geolocation-models');
+
+        $this->publishes([
+            __DIR__ . '/../stubs/addresses/resources/js' => resource_path('js'),
+        ], 'geolocation-addresses');
     }
 
     protected function registerCommands(): void
