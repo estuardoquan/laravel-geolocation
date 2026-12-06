@@ -15,6 +15,7 @@ return [
         'model_morph_key' => 'model_id',
     ],
     'events_enabled' => false,
+    'column_names_except' => [],
     'cache' => [
         'expiration_time' => \DateInterval::createFromDateString('24 hours'),
         'key' => 'laravel.geolocation.cache',
