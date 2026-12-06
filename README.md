@@ -1,6 +1,6 @@
 # laravel-geolocation
 
-Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `e7831fe` (`remove patch`).
+Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `3e8fdcd` (`added colum_names_except good`).
 
 ## Context
 
@@ -16,17 +16,17 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 - Traits:
   - `HasAddresses`: `addresses()`, `morphToMany` through `model_has_addresses`, pivot class `AddressPivot`, pivot column from `address_pivot_key` (default `address_id`); detaches on `deleting` (with soft deletes, on force delete only).
   - `RefreshesMapCache` (`Map`): `MapRegistrar::forgetCachedMaps()` on `saved` and `deleted`.
-- `src/MapRegistrar.php` (singleton): cache of every `maps` row under `geolocation.cache.key`, all columns including timestamps (`cache.column_names_except`, default `[]`), attribute names aliased to letters; loaded once per instance into a collection of `geolocation.models.map` models; `getMaps(array $params, bool $onlyOne)` compares attribute values as strings; `forgetCachedMaps()` forgets the key and clears the collection; `clearMapsCollection()`.
+- `src/MapRegistrar.php` (singleton): cache of every `maps` row under `geolocation.cache.key`, all columns except `cache.column_names_except` (default when absent: `[]`), attribute names aliased to letters; loaded once per instance into a collection of `geolocation.models.map` models; `getMaps(array $params, bool $onlyOne)` compares attribute values as strings; `forgetCachedMaps()` forgets the key and clears the collection; `clearMapsCollection()`.
 - Actions `src/Action/<Model>/<Action>.php`, namespace `EQ\Laravel\Geolocation\Action\<Model>`; `Address\*` type-hint `Contracts\Address`, `Map\*` type-hint `Models\Map` (a `geolocation.models.map` class must extend `Models\Map`):
   - `Address/Store.php`: `handle(array $attributes)`: in one transaction on the address model's connection, `Map::findOrCreateByPlaceId($attributes['place_id'])`, address from the remaining attributes, `map()->associate()`, `save()`; returns the address; no owner.
   - `Address/Attach.php`: `handle(Model $model, Address $address)`: `InvalidArgumentException` when `$model` does not use `HasAddresses`; `$model->addresses()->attach($address)` (`AddressPivot`). The same address attached twice to the same model: primary key violation (`address_id`, `model_id`, `model_type`).
   - `Address/Detach.php`: `handle(Model $model, Address $address)`: `InvalidArgumentException` when `$model` does not use `HasAddresses`; `$model->addresses()->detach($address)`; `AddressPivot` deletes the address when no `model_has_addresses` row references it.
   - `Address/Delete.php`: `handle(Address $address)`: `$address->delete()`; the `model_has_addresses` rows of every model removed by the foreign key (cascade on delete); no pivot model events.
   - `Map/Update.php`: `handle(Map $map, string $placeId): Map`: `$map->update(['place_id' => $placeId])` in a transaction on the map's connection; `place_hash` recomputed on `saving`; maps cache cleared on `saved` (`RefreshesMapCache`). A `place_id` whose hash belongs to another map: `UniqueConstraintViolationException` (unique `place_hash`); the row is unchanged; the `$map` instance holds the new `place_id` and `place_hash` (not run). No caller in the package or `stubs/addresses` supplies a refreshed place ID.
-  - `Map/Delete.php`: `handle(Map $map)`: `$map->delete()`; `map_id` set to `null` on its addresses (`on delete set null`); maps cache cleared on `deleted` (`RefreshesMapCache`).
+  - `Map/Delete.php`: `handle(Map $map)`: `$map->delete()`; `map_id` set to `null` on its addresses (`on delete set null`); maps cache cleared on `deleted` (`RefreshesMapCache`). No caller in the package or `stubs/addresses`.
 - `src/Http/Requests/AddressStoreRequest.php` (`FormRequest`): `city`, `country`, `line_1`, `place_id`, `state` required strings; `line_2` `sometimes`, nullable string; `zipcode` nullable string. No `max` rule (work item 27).
 - Exceptions: `AddressAlreadyExists::create(string $place_id)`, `AddressDoesNotExist::withId()`.
-- `config/geolocation.php`: `models` (`address`, `map`); `table_names` (`addresses`, `model_has_addresses`, `maps`); `column_names` (`address_pivot_key` `null`, `model_morph_key` `model_id`); `events_enabled` `false`; `cache` (`expiration_time` 24 hours, `key` `estuardoquan.geolocations.cache`, `store` `default`), read by `MapRegistrar`.
+- `config/geolocation.php`: `models` (`address`, `map`); `table_names` (`addresses`, `model_has_addresses`, `maps`); `column_names` (`address_pivot_key` `null`, `model_morph_key` `model_id`); `events_enabled` `false`; `cache` (`expiration_time` 24 hours, `key` `laravel.geolocation.cache`, `store` `default`, `column_names_except` `created_at`, `updated_at`), read by `MapRegistrar`. No comments.
 - `database/migrations/create_addresses_tables.php`:
   - `maps`: `id`, `place_id` (`text`), `place_hash` (`char(64)`, unique), timestamps.
   - `addresses`: `id`, `map_id` (nullable; foreign key to `maps`, `on delete set null`; separate `foreign()` block), `city`, `country`, `line_1`, `line_2` (nullable), `state`, `zipcode` (nullable), timestamps.
@@ -53,7 +53,7 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 
 ## Decisions
 
-- Package `laravel-geolocation`; the address model, table, contract, exceptions, factory and `HasAddresses` named after `Address`; `MapRegistrar` and `RefreshesMapCache` named after `Map`. Cache key `estuardoquan.geolocations.cache` kept.
+- Package `laravel-geolocation`; the address model, table, contract, exceptions, factory and `HasAddresses` named after `Address`; `MapRegistrar` and `RefreshesMapCache` named after `Map`. Cache key `laravel.geolocation.cache`.
 - Namespace `EQ\Laravel\Geolocation`, as `EQ\Laravel\Auth` and `EQ\Laravel\Ecommerce`.
 - Column `zipcode`, not `zip_code`.
 - Ids are big integers. UUID ids: deferred.
@@ -62,51 +62,47 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 - Google places in `maps`, one row per place (unique `place_hash`); several addresses per map. `place_id` is `text`: Google states no maximum length for place IDs ([Place IDs](https://developers.google.com/maps/documentation/places/web-service/place-id)); the InnoDB index key prefix limit is 3072 bytes ([InnoDB Limits](https://dev.mysql.com/doc/refman/8.4/en/innodb-limits.html)), 768 `utf8mb4` characters. The unique key is on `place_hash`, the SHA-256 of `place_id`.
 - No address controller, JSON:API schema stub, proxies or policy in the package (added at `98864d4`; removed at `67ce955` and `ec91358`).
 - Actions in `src/Action/<Model>/<Action>.php`, namespace `EQ\Laravel\Geolocation\Action\<Model>` (`95cadaf`). Set aside: `src/Actions/<Action><Model>.php` (`ec91358` to `9df554f`). `Address\Store` writes the map and the address only; a model is linked to an address only through `Address\Attach` (`model_has_addresses`), which requires `HasAddresses`; `Address\Detach` requires `HasAddresses`.
-- Address update (`UpdateAddress`): set aside; an address attached to a model and to an order would be changed for the order too (work item 12).
+- Address update: none, for now. One `addresses` row is shared through `model_has_addresses`, an order's included; an update applies to every attached model. A change of address: `Address\Detach` for the one model, then `Address\Store` and `Address\Attach` for the new address. Set aside: update of `line_2` only, `map_id` unchanged (applies to every attached model, an order's included).
 - Address deletion (`Address\Delete`): for every model; the `model_has_addresses` rows of every model removed by the cascade, an order's included. Removal for one model: `Address\Detach`. Set aside: `Address\Delete` as removal for one model.
 - Map place ID update (`Map\Update`) to a `place_id` present as another map: `UniqueConstraintViolationException`; the row is unchanged. Set aside: merge (addresses moved to the existing map, the map deleted).
-- `FindOrCreateMap` action: set aside; `Map::findOrCreateByPlaceId()` is called directly (`Address\Store`, `AddressFactory`).
 - Morph map: not defined; `model_type` stores class names.
-- `events_enabled` and the event names `AddressAttached`, `AddressDetached` stay in `config/geolocation.php`; no event classes.
-- Cache: `maps` only; every row under `geolocation.cache.key`, in `cache.store`, for `cache.expiration_time`; cleared on each `Map` save and delete (`RefreshesMapCache`) and by the migration's `up()`. Addresses: not cached. Set aside: one cache entry per map, keyed by `place_hash` (`32296f8`).
+- `events_enabled` stays in `config/geolocation.php`; no event classes. The event names `AddressAttached`, `AddressDetached`: not in `config/geolocation.php` (config comments removed at `5e0052b`).
+- Cache: `maps` only; every row under `geolocation.cache.key`, without the columns of `cache.column_names_except`, in `cache.store`, for `cache.expiration_time`; cleared on each `Map` save and delete (`RefreshesMapCache`) and by the migration's `up()`. Addresses: not cached. Set aside: one cache entry per map, keyed by `place_hash` (`32296f8`).
 - An address is deleted when its last `model_has_addresses` row is deleted through `AddressPivot`: `detach()`, `sync()`, deletion of the owning model through `HasAddresses`.
 - Deleting a map sets `map_id` to `null` on its addresses (`on delete set null`); the addresses and their `model_has_addresses` rows are kept. Set aside: cascade on delete (`fe63027`); addresses are also referenced by orders.
 - Deleting an address deletes its `model_has_addresses` rows for every owner (`address_id`, cascade on delete); the database cascade fires no model events.
-- Maps carry timestamps; the maps cache holds every column, timestamps included.
+- Maps carry timestamps; the maps cache leaves out `created_at` and `updated_at` (`cache.column_names_except`), as the [`spatie/laravel-permission`](https://github.com/spatie/laravel-permission) cache leaves out `created_at`, `updated_at` and `deleted_at` by default (`PermissionRegistrar`). Maps loaded from the cache have no timestamps. Set aside: timestamps in the maps cache (`ea9aab1` to `3e8fdcd`).
+- Maps and addresses exist independently. A `maps` row without addresses is kept, reused by `findOrCreateByPlaceId()` for the same `place_hash` and included in the maps cache entry; an address without a map has `map_id` `null`.
+- Cache store resolution as in [`spatie/laravel-permission`](https://github.com/spatie/laravel-permission) (`PermissionRegistrar::getCacheStoreFromConfig()`; migration stub cache flush): an undefined `cache.store` falls back to `array` in `MapRegistrar`; the migration's `up()` passes the name to `app('cache')->store()`, which throws `InvalidArgumentException` for an undefined store. The store name, `cache.stores` and `cache.default` are application configuration.
 - Migrations: foreign keys declared in a separate `$table->foreign()` block, not with `foreignId()->constrained()`; primary keys may be declared inline (`bigIncrements('id')`).
 
 ## Work items
 
-3. `maps` rows without addresses remain after their addresses are deleted. Since `e5bdb0e`, addresses are deleted with their last `model_has_addresses` row. A remaining row is reused by `findOrCreateByPlaceId()` for the same `place_hash` and is included in the maps cache entry. `Action\Map\Delete` (`9df554f`): no caller. Status: warning.
 6. Install command (config, migration, `stubs/addresses`). Config and migration: publish tags `geolocation-config`, `geolocation-migrations`; `stubs/addresses`: no command. Status: deferred.
 7. Not referenced in `src`: `AddressAlreadyExists`; [`illuminate/validation`](https://github.com/illuminate/validation) in `require`. `AddressStoreRequest` extends `Illuminate\Foundation\Http\FormRequest`, provided by [`laravel/framework`](https://github.com/laravel/framework) (`require-dev`); [`illuminate/http`](https://github.com/illuminate/http), [`illuminate/routing`](https://github.com/illuminate/routing), [`illuminate/auth`](https://github.com/illuminate/auth) not in `require`. No effect in an application with [`laravel/framework`](https://github.com/laravel/framework). Status: warning.
 9. Tests: the suite does not load; test setup and tests use `owner()`, `owner_morph_key`, `latitude`, `longitude`, `addresses.place_id` and `AddressRegistrar`. `tests/CreateAddressCustomTables.php`: tracked, last changed at `f8156f9` (`latitude`, `longitude`, `addresses.place_id`; no `maps`); rewritten by `TestCase::prepareMigration()` (`file_put_contents()`) on each run. `prepareMigration()` replaces every `bigIncrements` with `uuid`, `maps.id` included; `addresses.map_id` stays `unsignedBigInteger`. `TestCase::getEnvironmentSetUp()` sets `locations.models.location`, not a key of `config/geolocation.php` (present since `6eb6b93`). `tests/TestModels/Address.php`: primary key `address_test_id` (UUID), `SoftDeletes`. Status: parked.
 
 Work items 10 ([`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) settings page) and 11 ([`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) addresses): `ecommerce-website-plan.md`, Phase 6b and Phase 4a.
 
-12. `UpdateAddress`: address fields; `place_id` → `Map::findOrCreateByPlaceId()` and `map()->associate()`; one transaction. An address shared with another model (an order) is changed for that model too. Status: set aside (Decisions).
-15. `FindOrCreateMap`: `Map::findOrCreateByPlaceId()`, present as a model method. Status: set aside (Decisions).
-20. `config/geolocation.php`: no `cache.column_names_except`; read by `MapRegistrar::getSerializedMapsForCache()` with default `[]`. Status: open.
-23. `model_has_addresses` `model_id` (`column_names.model_morph_key`): `unsignedBigInteger`. `config/geolocation.php` comment: name it `model_uuid` for UUID primary keys; the column type does not change with the name. `App\Models\User` under `laravel-auth:install --uuid`: UUID primary key. Decisions: ids are big integers; UUID ids deferred. Status: warning.
+23. `model_has_addresses` `model_id` (`column_names.model_morph_key`): `unsignedBigInteger`; `model_morph_key` changes the column name, not its type. `App\Models\User` under `laravel-auth:install --uuid`: UUID primary key. Decisions: ids are big integers; UUID ids deferred. Status: warning.
 25. Maps cache and transactions: `RefreshesMapCache` forgets the cache on `saved` and `deleted` inside the transaction of `Address\Store` and `Map\Update`, not after commit. A cache load later in the same transaction (a second `Address\Store` inside an outer transaction) writes the uncommitted `maps` row to `cache.store`; after a rollback, `findOrCreateByPlaceId()` returns a map id with no row until the next `Map` save or delete or the end of `cache.expiration_time`. Source reading; not run. Status: unverified.
-26. Undefined `cache.store`: `MapRegistrar::getCacheStoreFromConfig()` falls back to `array`; the migration's `up()` passes the name to `app('cache')->store()`, and `CacheManager::resolve()` throws `InvalidArgumentException` (`Cache store [name] is not defined.`; [`laravel/framework`](https://github.com/laravel/framework) `v13.45.0`). Status: open.
-27. `src/Http/Requests/AddressStoreRequest.php`: no `max` rule; `city`, `country`, `line_1`, `line_2`, `state`, `zipcode` are `string` columns (length 255, `Schema\Builder::$defaultStringLength`). Status: open.
-28. `composer.json`: no `description` (`composer validate`: publish error); no `license` (`composer validate`: warning). `composer.lock` in sync with `composer.json`. Status: open.
+27. `src/Http/Requests/AddressStoreRequest.php`: no `max` rule; `city`, `country`, `line_1`, `line_2`, `state`, `zipcode` are `string` columns (length 255, `Schema\Builder::$defaultStringLength`). Status: warning.
+28. `composer.json`: no `description` (`composer validate`: publish error); no `license` (`composer validate`: warning). `composer.lock` in sync with `composer.json`. Status: warning.
 
 ## Next steps
 
-At `e7831fe`:
+At `3e8fdcd`:
 
 | Status | Work items |
 |---|---|
-| open | 20, 26, 27, 28 |
 | unverified | 25 |
-| warning | 3, 7, 23 |
+| warning | 7, 23, 27, 28 |
 | deferred | 6 |
 | parked | 9 |
-| set aside | 12, 15 |
 
 Not run at `278bd48`: `Action\Address\Detach`, `Action\Address\Delete`, `Action\Map\Update`, `Action\Map\Delete`; `AddressStoreRequest` `zipcode` `nullable` with `stubs/addresses` `AddressForm`; PHPUnit (work item 9).
+
+Not run at `3e8fdcd`: maps cache with `cache.column_names_except` `created_at`, `updated_at`.
 
 ## Known issues of `6eb6b93`
 

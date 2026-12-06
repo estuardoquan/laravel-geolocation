@@ -19,6 +19,6 @@ return [
         'expiration_time' => \DateInterval::createFromDateString('24 hours'),
         'key' => 'laravel.geolocation.cache',
         'store' => 'default',
-        'column_names_except' => [],
+        'column_names_except' => ['created_at', 'updated_at'],
     ],
 ];
