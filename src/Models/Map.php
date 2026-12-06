@@ -2,9 +2,12 @@
 
 namespace EQ\Laravel\Geolocation\Models;
 
+use EQ\Laravel\Geolocation\Database\Factories\MapFactory;
 use EQ\Laravel\Geolocation\MapRegistrar;
 use EQ\Laravel\Geolocation\Traits\RefreshesMapCache;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -17,9 +20,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  */
+#[UseFactory(MapFactory::class)]
 class Map extends Model
 {
-    use RefreshesMapCache;
+    use HasFactory, RefreshesMapCache;
 
     protected $fillable = [
         'place_id',

@@ -1,6 +1,6 @@
 # laravel-geolocation
 
-Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `3e8fdcd` (`added colum_names_except good`).
+Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `e343cde` (`Config: maps cache without timestamps; README: memory items 1 to 6 written, work item 20 resolved`).
 
 ## Context
 
@@ -11,7 +11,7 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 
 - Namespace `EQ\Laravel\Geolocation` (PSR-4 `src/`); factories `EQ\Laravel\Geolocation\Database\Factories` (`database/factories/`); `src/helpers.php` autoloaded, no functions.
 - Model `src/Models/Address.php`, contract `src/Contracts/Address.php` (`@property int|string $id`, `@property int|null $map_id`, `@property string|null $zipcode`; no methods: `findById()` and `findOrCreate()` commented out, `findOrCreate()` docblock "Find or Create an address by its name and guard name."); trait `HasFactory` (`#[UseFactory(AddressFactory::class)]`). Fillable `city`, `country`, `line_1`, `line_2`, `map_id`, `state`, `zipcode`. `map()`: `belongsTo` on `map_id`. `findById()`: database query (`find()`); throws `AddressDoesNotExist`. Not cached.
-- Model `src/Models/Map.php`, one row per Google place; trait `RefreshesMapCache`. `place_hash` set to `hash('sha256', place_id)` on `saving`; `findOrCreateByPlaceId()`: the map with that `place_hash` from the cached maps (`getMap()`, `getMaps()` through `MapRegistrar`), otherwise `firstOrCreate` on `place_hash`; `addresses()`: `hasMany` on `map_id`; timestamps; no contract.
+- Model `src/Models/Map.php`, one row per Google place; traits `HasFactory` (`#[UseFactory(MapFactory::class)]`), `RefreshesMapCache`. `place_hash` set to `hash('sha256', place_id)` on `saving`; `findOrCreateByPlaceId()`: the map with that `place_hash` from the cached maps (`getMap()`, `getMaps()` through `MapRegistrar`), otherwise `firstOrCreate` on `place_hash`; `addresses()`: `hasMany` on `map_id`; timestamps; no contract.
 - Model `src/Models/AddressPivot.php` (`MorphPivot`), pivot class of `HasAddresses::addresses()`: on `deleted`, deletes the address when no `model_has_addresses` row references it. Pivot rows deleted by a query (`newPivotQuery()->delete()`, `DB::table()`) fire no model events; the address remains. An address stored by `Address\Store` and not attached has no `model_has_addresses` row; `AddressPivot` does not act on it.
 - Traits:
   - `HasAddresses`: `addresses()`, `morphToMany` through `model_has_addresses`, pivot class `AddressPivot`, pivot column from `address_pivot_key` (default `address_id`); detaches on `deleting` (with soft deletes, on force delete only).
@@ -33,7 +33,10 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
   - `model_has_addresses`: `address_id` (foreign key to `addresses`, cascade on delete; separate `foreign()` block), `model_type`, `model_id`; index (`model_id`, `model_type`); primary (`address_id`, `model_id`, `model_type`).
   - `up()` forgets `geolocation.cache.key`. `down()` drops `model_has_addresses`, `addresses`, `maps`.
 - `database/factories/AddressFactory.php`: `modelName()` from `geolocation.models.address`; `map_id` from `Map::findOrCreateByPlaceId()` of a generated `ChIJ…` ID; states `line_2()`, `zipcode()`.
-- `src/GeolocationServiceProvider.php`: publish tags `geolocation-config`, `geolocation-migrations`; singleton `MapRegistrar`; binds `Contracts\Address` to `geolocation.models.address`; declared in `extra.laravel.providers`. `registerCommands()`: empty. `loadMigrationsFrom()`, `loadRoutesFrom()`: commented out; the migration runs after publishing (`geolocation-migrations`).
+- `database/factories/MapFactory.php`: `modelName()` from `geolocation.models.map`; `place_id` from a generated `ChIJ…` ID; `place_hash` set on `saving`.
+- `src/Commands/InstallCommand.php`: `geolocation:install`. Publishes `geolocation-config` and `geolocation-migrations` (`vendor:publish`, same process). With `--uuid`, in the published copies: `maps.id` and `addresses.id` (`bigIncrements('id'); // map id`, `// address id`) → `uuid('id')->primary()`; `addresses.map_id`, `model_has_addresses` `address_pivot_key` and `model_morph_key` columns: `unsignedBigInteger` → `uuid`; `stubs/models` copied to the application (existing files skipped); `config/geolocation.php` `models.address`, `models.map` → `\App\Models\Address::class`, `\App\Models\Map::class`.
+- `stubs/models/app/Models/` (`Address.php`, `Map.php`): `App\Models\Address` extends `Models\Address`, `App\Models\Map` extends `Models\Map`; `HasUuids`; `#[UseFactory(AddressFactory::class)]`, `#[UseFactory(MapFactory::class)]` (the attribute is read from the model's own class only, `HasFactory::getUseFactoryAttribute()`). Copied by `geolocation:install --uuid` only; no publish tag.
+- `src/GeolocationServiceProvider.php`: publish tags `geolocation-config`, `geolocation-migrations`; singleton `MapRegistrar`; binds `Contracts\Address` to `geolocation.models.address`; declared in `extra.laravel.providers`. `registerCommands()`: `InstallCommand`, in the console only. `loadMigrationsFrom()`, `loadRoutesFrom()`: commented out; the migration runs after publishing (`geolocation-migrations`).
 - `stubs/addresses/resources/js/` (Vue, TypeScript; 11 files): `Components/Addresses/` (`AddressContainer`, `AddressForm`, `AddressList`, `AddressMap`, `AddressSearch`, `AddressSearchList`, `AddressTabs`), `Components/ui/spinner/` (`Spinner.vue`, `index.ts`), `composables/useGoogleMaps.ts`, `types/geolocation.ts`.
   - Source: [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `stubs/checkout/resources/js/`; `zip_code` → `zipcode`, `@/types/checkout` (`CheckoutAddress`) → `@/types/geolocation` (`Address`).
   - `types/geolocation.ts`: `Key`; `Address` (`map_id`); `AddressDraft` (`place_id`); `AddressTab`; `Map` (`id`, `place_id`, `place_hash`).
@@ -56,7 +59,8 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 - Package `laravel-geolocation`; the address model, table, contract, exceptions, factory and `HasAddresses` named after `Address`; `MapRegistrar` and `RefreshesMapCache` named after `Map`. Cache key `laravel.geolocation.cache`.
 - Namespace `EQ\Laravel\Geolocation`, as `EQ\Laravel\Auth` and `EQ\Laravel\Ecommerce`.
 - Column `zipcode`, not `zip_code`.
-- Ids are big integers. UUID ids: deferred.
+- Ids are big integers by default. UUID ids: `geolocation:install --uuid` (UUID key columns in the published migration; model stubs with `HasUuids`; config `models` pointed at `App\Models`).
+- Application models for UUID ids extend the package models (`stubs/models`), not copies of `src/Models`. Set aside: copying the package model files, as [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `ecommerce:init --uuid` (`InitCommand::configureUuid()`, `e85f1ba`).
 - No owner relation: an address is assigned to a model only through `model_has_addresses` (`HasAddresses`).
 - `latitude` and `longitude`: removed.
 - Google places in `maps`, one row per place (unique `place_hash`); several addresses per map. `place_id` is `text`: Google states no maximum length for place IDs ([Place IDs](https://developers.google.com/maps/documentation/places/web-service/place-id)); the InnoDB index key prefix limit is 3072 bytes ([InnoDB Limits](https://dev.mysql.com/doc/refman/8.4/en/innodb-limits.html)), 768 `utf8mb4` characters. The unique key is on `place_hash`, the SHA-256 of `place_id`.
@@ -78,20 +82,20 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 
 ## Work items
 
-6. Install command (config, migration, `stubs/addresses`). Config and migration: publish tags `geolocation-config`, `geolocation-migrations`; `stubs/addresses`: no command. Status: deferred.
-7. Not referenced in `src`: `AddressAlreadyExists`; [`illuminate/validation`](https://github.com/illuminate/validation) in `require`. `AddressStoreRequest` extends `Illuminate\Foundation\Http\FormRequest`, provided by [`laravel/framework`](https://github.com/laravel/framework) (`require-dev`); [`illuminate/http`](https://github.com/illuminate/http), [`illuminate/routing`](https://github.com/illuminate/routing), [`illuminate/auth`](https://github.com/illuminate/auth) not in `require`. No effect in an application with [`laravel/framework`](https://github.com/laravel/framework). Status: warning.
+6. Install command for `stubs/addresses`: `geolocation:install` publishes the config and migration (with `--uuid`, also the model stubs); no command copies `stubs/addresses`. Status: deferred.
+7. Not referenced in `src`: `AddressAlreadyExists`; [`illuminate/validation`](https://github.com/illuminate/validation) in `require`. `AddressStoreRequest` extends `Illuminate\Foundation\Http\FormRequest`, provided by [`laravel/framework`](https://github.com/laravel/framework) (`require-dev`); [`illuminate/http`](https://github.com/illuminate/http), [`illuminate/routing`](https://github.com/illuminate/routing), [`illuminate/auth`](https://github.com/illuminate/auth) not in `require`. `InstallCommand` extends `Illuminate\Console\Command` ([`illuminate/console`](https://github.com/illuminate/console) not in `require`) and calls `config_path()`, `database_path()`, `base_path()` ([`laravel/framework`](https://github.com/laravel/framework) helpers). No effect in an application with [`laravel/framework`](https://github.com/laravel/framework). Status: warning.
 9. Tests: the suite does not load; test setup and tests use `owner()`, `owner_morph_key`, `latitude`, `longitude`, `addresses.place_id` and `AddressRegistrar`. `tests/CreateAddressCustomTables.php`: tracked, last changed at `f8156f9` (`latitude`, `longitude`, `addresses.place_id`; no `maps`); rewritten by `TestCase::prepareMigration()` (`file_put_contents()`) on each run. `prepareMigration()` replaces every `bigIncrements` with `uuid`, `maps.id` included; `addresses.map_id` stays `unsignedBigInteger`. `TestCase::getEnvironmentSetUp()` sets `locations.models.location`, not a key of `config/geolocation.php` (present since `6eb6b93`). `tests/TestModels/Address.php`: primary key `address_test_id` (UUID), `SoftDeletes`. Status: parked.
 
 Work items 10 ([`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) settings page) and 11 ([`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) addresses): `ecommerce-website-plan.md`, Phase 6b and Phase 4a.
 
-23. `model_has_addresses` `model_id` (`column_names.model_morph_key`): `unsignedBigInteger`; `model_morph_key` changes the column name, not its type. `App\Models\User` under `laravel-auth:install --uuid`: UUID primary key. Decisions: ids are big integers; UUID ids deferred. Status: warning.
+23. `model_has_addresses` `model_id` (`column_names.model_morph_key`): `unsignedBigInteger`; `uuid` after `geolocation:install --uuid`; `model_morph_key` changes the column name, not its type. One column type for every owner model: owners with integer keys and owners with UUID keys in one application: not covered. `App\Models\User` under `laravel-auth:install --uuid`: UUID primary key. Status: warning.
 25. Maps cache and transactions: `RefreshesMapCache` forgets the cache on `saved` and `deleted` inside the transaction of `Address\Store` and `Map\Update`, not after commit. A cache load later in the same transaction (a second `Address\Store` inside an outer transaction) writes the uncommitted `maps` row to `cache.store`; after a rollback, `findOrCreateByPlaceId()` returns a map id with no row until the next `Map` save or delete or the end of `cache.expiration_time`. Source reading; not run. Status: unverified.
 27. `src/Http/Requests/AddressStoreRequest.php`: no `max` rule; `city`, `country`, `line_1`, `line_2`, `state`, `zipcode` are `string` columns (length 255, `Schema\Builder::$defaultStringLength`). Status: warning.
 28. `composer.json`: no `description` (`composer validate`: publish error); no `license` (`composer validate`: warning). `composer.lock` in sync with `composer.json`. Status: warning.
 
 ## Next steps
 
-At `3e8fdcd`:
+At `e343cde`:
 
 | Status | Work items |
 |---|---|
@@ -103,6 +107,8 @@ At `3e8fdcd`:
 Not run at `278bd48`: `Action\Address\Detach`, `Action\Address\Delete`, `Action\Map\Update`, `Action\Map\Delete`; `AddressStoreRequest` `zipcode` `nullable` with `stubs/addresses` `AddressForm`; PHPUnit (work item 9).
 
 Not run at `3e8fdcd`: maps cache with `cache.column_names_except` `created_at`, `updated_at`.
+
+Not run at `e343cde`: `geolocation:install` with and without `--uuid`; `MapFactory`; `stubs/models`. The `--uuid` replacements were applied to copies of the migration and config: every `bigIncrements` and `unsignedBigInteger` replaced; `php -l`: no syntax errors.
 
 ## Known issues of `6eb6b93`
 

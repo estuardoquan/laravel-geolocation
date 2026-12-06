@@ -2,6 +2,7 @@
 
 namespace EQ\Laravel\Geolocation;
 
+use EQ\Laravel\Geolocation\Commands\InstallCommand;
 use EQ\Laravel\Geolocation\Contracts\Address as AddressContract;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Collection;
@@ -54,13 +55,13 @@ class GeolocationServiceProvider extends ServiceProvider
 
     protected function registerCommands(): void
     {
-        // $this->commands([]);
-        // 
-        // if (! $this->app->runningInConsole()) {
-        // return;
-        // }
-        // 
-        // $this->commands([]);
+        if (! $this->app->runningInConsole()) {
+            return;
+        }
+
+        $this->commands([
+            InstallCommand::class,
+        ]);
     }
 
     protected function registerModelBindings(): void
