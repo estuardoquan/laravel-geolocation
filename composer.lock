@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7bae83269ce940b9aaa8ddab80485c86",
+    "content-hash": "4186a39824fb43fff16ebf86393a6e6d",
     "packages": [
         {
             "name": "brick/math",
@@ -6067,65 +6067,6 @@
     ],
     "packages-dev": [
         {
-            "name": "cloudcreativity/json-api-testing",
-            "version": "v6.4.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/cloudcreativity/json-api-testing.git",
-                "reference": "e7626f6d4e54094d7bfaf3751ef7e50cf5c0af1f"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/cloudcreativity/json-api-testing/zipball/e7626f6d4e54094d7bfaf3751ef7e50cf5c0af1f",
-                "reference": "e7626f6d4e54094d7bfaf3751ef7e50cf5c0af1f",
-                "shasum": ""
-            },
-            "require": {
-                "ext-json": "*",
-                "illuminate/contracts": "^10.0|^11.0|^12.0|^13.0",
-                "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
-                "php": "^8.2",
-                "phpunit/phpunit": "^10.5|^11.0|^12.0|^13.0"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-develop": "6.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "CloudCreativity\\JsonApi\\Testing\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Cloud Creativity Ltd",
-                    "email": "info@cloudcreativity.co.uk"
-                }
-            ],
-            "description": "PHPUnit test helpers to check JSON API documents.",
-            "homepage": "https://github.com/cloudcreativity/json-api",
-            "keywords": [
-                "JSON-API",
-                "api",
-                "cloudcreativity",
-                "json",
-                "jsonapi",
-                "jsonapi.org"
-            ],
-            "support": {
-                "issues": "https://github.com/cloudcreativity/json-api/issues",
-                "source": "https://github.com/cloudcreativity/json-api-testing/tree/v6.4.0"
-            },
-            "time": "2026-04-02T09:17:01+00:00",
-            "published-time": "2026-04-02T09:17:26+00:00"
-        },
-        {
             "name": "composer/semver",
             "version": "3.6.0",
             "source": {
@@ -6394,72 +6335,6 @@
             },
             "time": "2026-03-17T11:56:53+00:00",
             "published-time": "2026-06-16T10:52:40+00:00"
-        },
-        {
-            "name": "laravel-json-api/testing",
-            "version": "v3.3.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/laravel-json-api/testing.git",
-                "reference": "7cda2b3e132e9cdab2235970442bbf222eb61e0c"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/laravel-json-api/testing/zipball/7cda2b3e132e9cdab2235970442bbf222eb61e0c",
-                "reference": "7cda2b3e132e9cdab2235970442bbf222eb61e0c",
-                "shasum": ""
-            },
-            "require": {
-                "cloudcreativity/json-api-testing": "^6.3",
-                "ext-json": "*",
-                "illuminate/http": "^12.0|^13.0",
-                "illuminate/support": "^12.0|^13.0",
-                "illuminate/testing": "^12.0|^13.0",
-                "php": "^8.2"
-            },
-            "require-dev": {
-                "laravel/framework": "^12.71|^13.2",
-                "phpunit/phpunit": "^11.5"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-develop": "3.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "LaravelJsonApi\\Testing\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Cloud Creativity Ltd",
-                    "email": "info@cloudcreativity.co.uk"
-                },
-                {
-                    "name": "Christopher Gammie",
-                    "email": "chris@cloudcreativity.co.uk"
-                }
-            ],
-            "description": "Test helpers for JSON:API compliant APIs.",
-            "homepage": "https://github.com/laravel-json-api/testing",
-            "keywords": [
-                "JSON-API",
-                "jsonapi",
-                "jsonapi.org",
-                "laravel"
-            ],
-            "support": {
-                "issues": "https://github.com/laravel-json-api/testing/issues",
-                "source": "https://github.com/laravel-json-api/testing/tree/v3.3.0"
-            },
-            "time": "2026-11-27T14:10:44+00:00",
-            "published-time": "2026-11-27T14:11:10+00:00"
         },
         {
             "name": "laravel/pail",

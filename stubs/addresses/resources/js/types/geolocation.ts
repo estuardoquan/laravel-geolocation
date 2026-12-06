@@ -10,7 +10,7 @@ export interface Address {
     state: string;
     country: string;
     zipcode: string | null;
-    place_id: string;
+    map_id: Key | null;
 }
 
 /**
@@ -30,4 +30,13 @@ export interface AddressTab {
     label: string;
     icon?: Component;
     disabled?: boolean;
+}
+
+/**
+ * A Google place (table "maps"): place_id is Google's ID, place_hash its sha256.
+ */
+export interface Map {
+    id: Key;
+    place_id: string;
+    place_hash: string;
 }

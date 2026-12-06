@@ -5,7 +5,7 @@ import { Button } from '@/Components/ui/button';
 import AddressSearch from '@/Components/Addresses/AddressSearch.vue';
 import AddressSearchList from '@/Components/Addresses/AddressSearchList.vue';
 import { fetchPlace, geocode, googleMapId, loadGoogleMaps, placeMarker } from '@/composables/useGoogleMaps';
-import type { AddressDraft } from '@/types/address';
+import type { AddressDraft } from '@/types/geolocation';
 
 const emit = defineEmits<{
     verify: [draft: AddressDraft];

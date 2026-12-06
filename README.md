@@ -1,6 +1,6 @@
 # laravel-geolocation
 
-Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `e1debac` (`migration 44`); files other than `README.md` unchanged since `278bd48`.
+Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `e7831fe` (`remove patch`).
 
 ## Context
 
@@ -34,8 +34,9 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
   - `up()` forgets `geolocation.cache.key`. `down()` drops `model_has_addresses`, `addresses`, `maps`.
 - `database/factories/AddressFactory.php`: `modelName()` from `geolocation.models.address`; `map_id` from `Map::findOrCreateByPlaceId()` of a generated `ChIJ…` ID; states `line_2()`, `zipcode()`.
 - `src/GeolocationServiceProvider.php`: publish tags `geolocation-config`, `geolocation-migrations`; singleton `MapRegistrar`; binds `Contracts\Address` to `geolocation.models.address`; declared in `extra.laravel.providers`. `registerCommands()`: empty. `loadMigrationsFrom()`, `loadRoutesFrom()`: commented out; the migration runs after publishing (`geolocation-migrations`).
-- `stubs/addresses/resources/js/` (Vue, TypeScript; 11 files): `Components/Addresses/` (`AddressContainer`, `AddressForm`, `AddressList`, `AddressMap`, `AddressSearch`, `AddressSearchList`, `AddressTabs`), `Components/ui/spinner/` (`Spinner.vue`, `index.ts`), `composables/useGoogleMaps.ts`, `types/address.ts`.
-  - Source: [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `stubs/checkout/resources/js/`; `zip_code` → `zipcode`, `@/types/checkout` (`CheckoutAddress`) → `@/types/address` (`Address`).
+- `stubs/addresses/resources/js/` (Vue, TypeScript; 11 files): `Components/Addresses/` (`AddressContainer`, `AddressForm`, `AddressList`, `AddressMap`, `AddressSearch`, `AddressSearchList`, `AddressTabs`), `Components/ui/spinner/` (`Spinner.vue`, `index.ts`), `composables/useGoogleMaps.ts`, `types/geolocation.ts`.
+  - Source: [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `stubs/checkout/resources/js/`; `zip_code` → `zipcode`, `@/types/checkout` (`CheckoutAddress`) → `@/types/geolocation` (`Address`).
+  - `types/geolocation.ts`: `Key`; `Address` (`map_id`); `AddressDraft` (`place_id`); `AddressTab`; `Map` (`id`, `place_id`, `place_hash`).
   - Addresses are created from a Google Maps place only: `AddressMap` `toDraft()` sets `place_id` from `place.id`; `AddressForm` submits `place_id`; no manual entry. The `Map` tab and `Add a new address` are disabled when `VITE_GOOGLE_API_KEY` is empty (`googleMapsEnabled`).
   - Requests: `AddressForm` `POST` `submitUrl`; `AddressContainer` `PATCH` `selectUrl`. No update, delete or detach request.
   - Imports not in `stubs/addresses`: `@/Components/ui/button`, `@/Components/ui/field`, `@/Components/ui/input`; `cn` imported from `'cn'` (`AddressSearchList`, `AddressTabs`, `Spinner`).
@@ -45,9 +46,9 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
   - No command copies them to an application.
 - `composer.json`:
   - `require`: `php` `^8.3`; [`illuminate/cache`](https://github.com/illuminate/cache), [`illuminate/contracts`](https://github.com/illuminate/contracts), [`illuminate/database`](https://github.com/illuminate/database), [`illuminate/filesystem`](https://github.com/illuminate/filesystem), [`illuminate/support`](https://github.com/illuminate/support), [`illuminate/validation`](https://github.com/illuminate/validation) `^13.0`.
-  - `require-dev`: [`laravel/framework`](https://github.com/laravel/framework) `^13.45`, [`orchestra/testbench`](https://github.com/orchestral/testbench) `^11.3`, [`laravel-json-api/testing`](https://github.com/laravel-json-api/testing) `^3.3`.
+  - `require-dev`: [`laravel/framework`](https://github.com/laravel/framework) `^13.45`, [`orchestra/testbench`](https://github.com/orchestral/testbench) `^11.3`.
   - `description`, `license`: absent (work item 28).
-  - `composer.lock`: [`laravel/framework`](https://github.com/laravel/framework) `v13.45.0`, [`orchestra/testbench`](https://github.com/orchestral/testbench) `v11.3.1` ([`orchestra/testbench-core`](https://github.com/orchestral/testbench-core) `v11.6.2`), [`phpunit/phpunit`](https://github.com/sebastianbergmann/phpunit) `13.4.8`, [`laravel-json-api/testing`](https://github.com/laravel-json-api/testing) `v3.3.0`. `platform` `php` `^8.3`; [`symfony/*`](https://github.com/symfony/symfony) `v8.2.0` and [`phpunit/phpunit`](https://github.com/sebastianbergmann/phpunit) `13.4.8` require PHP `>=8.4.1`.
+  - `composer.lock`: [`laravel/framework`](https://github.com/laravel/framework) `v13.45.0`, [`orchestra/testbench`](https://github.com/orchestral/testbench) `v11.3.1` ([`orchestra/testbench-core`](https://github.com/orchestral/testbench-core) `v11.6.2`), [`phpunit/phpunit`](https://github.com/sebastianbergmann/phpunit) `13.4.8`. `platform` `php` `^8.3`; [`symfony/*`](https://github.com/symfony/symfony) `v8.2.0` and [`phpunit/phpunit`](https://github.com/sebastianbergmann/phpunit) `13.4.8` require PHP `>=8.4.1`.
 - `phpunit.xml`: suite `Geolocation` (`tests/`). Tests: `tests/AddressRegistrarTest.php` (4), `tests/AddressTest.php` (4), `tests/CacheTest.php` (6); 14 test methods. `tests/TestModels/User.php` uses `OwnsAddresses`, removed at `0134920`; `tests/AddressRegistrarTest.php`, `tests/CacheTest.php` and `tests/TestCase.php` use `AddressRegistrar`, removed at `32296f8`; the suite does not load.
 
 ## Decisions
@@ -86,9 +87,7 @@ Work items 10 ([`estuardoquan/laravel-auth`](https://github.com/estuardoquan/lar
 12. `UpdateAddress`: address fields; `place_id` → `Map::findOrCreateByPlaceId()` and `map()->associate()`; one transaction. An address shared with another model (an order) is changed for that model too. Status: set aside (Decisions).
 15. `FindOrCreateMap`: `Map::findOrCreateByPlaceId()`, present as a model method. Status: set aside (Decisions).
 20. `config/geolocation.php`: no `cache.column_names_except`; read by `MapRegistrar::getSerializedMapsForCache()` with default `[]`. Status: open.
-22. `composer.json` `require-dev`: [`laravel-json-api/testing`](https://github.com/laravel-json-api/testing) `^3.3`; no JSON:API code in the package since `67ce955`. Status: open.
-23. `model_has_addresses` `model_id` (`column_names.model_morph_key`): `unsignedBigInteger`. `config/geolocation.php` comment: name it `model_uuid` for UUID primary keys; the column type does not change with the name. `App\Models\User` under `laravel-auth:install --uuid`: UUID primary key. Decisions: ids are big integers; UUID ids deferred. Status: open.
-24. `stubs/addresses/resources/js/types/address.ts`: `Address` declares `place_id: string`. `addresses` has no `place_id` column since `ed55816`; `Models\Address` has no `place_id` attribute or accessor; a serialized address carries `map_id`. `AddressList` reads `id`, `line_1`, `line_2`, `city`, `state`, `country`, `zipcode`. Status: open.
+23. `model_has_addresses` `model_id` (`column_names.model_morph_key`): `unsignedBigInteger`. `config/geolocation.php` comment: name it `model_uuid` for UUID primary keys; the column type does not change with the name. `App\Models\User` under `laravel-auth:install --uuid`: UUID primary key. Decisions: ids are big integers; UUID ids deferred. Status: warning.
 25. Maps cache and transactions: `RefreshesMapCache` forgets the cache on `saved` and `deleted` inside the transaction of `Address\Store` and `Map\Update`, not after commit. A cache load later in the same transaction (a second `Address\Store` inside an outer transaction) writes the uncommitted `maps` row to `cache.store`; after a rollback, `findOrCreateByPlaceId()` returns a map id with no row until the next `Map` save or delete or the end of `cache.expiration_time`. Source reading; not run. Status: unverified.
 26. Undefined `cache.store`: `MapRegistrar::getCacheStoreFromConfig()` falls back to `array`; the migration's `up()` passes the name to `app('cache')->store()`, and `CacheManager::resolve()` throws `InvalidArgumentException` (`Cache store [name] is not defined.`; [`laravel/framework`](https://github.com/laravel/framework) `v13.45.0`). Status: open.
 27. `src/Http/Requests/AddressStoreRequest.php`: no `max` rule; `city`, `country`, `line_1`, `line_2`, `state`, `zipcode` are `string` columns (length 255, `Schema\Builder::$defaultStringLength`). Status: open.
@@ -96,13 +95,13 @@ Work items 10 ([`estuardoquan/laravel-auth`](https://github.com/estuardoquan/lar
 
 ## Next steps
 
-At `e1debac`:
+At `e7831fe`:
 
 | Status | Work items |
 |---|---|
-| open | 20, 22, 23, 24, 26, 27, 28 |
+| open | 20, 26, 27, 28 |
 | unverified | 25 |
-| warning | 3, 7 |
+| warning | 3, 7, 23 |
 | deferred | 6 |
 | parked | 9 |
 | set aside | 12, 15 |

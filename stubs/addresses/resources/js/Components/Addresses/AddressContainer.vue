@@ -8,7 +8,7 @@ import AddressList from '@/Components/Addresses/AddressList.vue';
 import AddressMap from '@/Components/Addresses/AddressMap.vue';
 import AddressTabs from '@/Components/Addresses/AddressTabs.vue';
 import { googleMapsEnabled } from '@/composables/useGoogleMaps';
-import type { AddressDraft, AddressTab, Address, Key } from '@/types/address';
+import type { AddressDraft, AddressTab, Address, Key } from '@/types/geolocation';
 
 const props = defineProps<{
     addresses: Address[];

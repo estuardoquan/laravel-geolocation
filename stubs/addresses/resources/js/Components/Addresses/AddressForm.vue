@@ -3,7 +3,7 @@ import { useForm } from '@inertiajs/vue3';
 import { Button } from '@/Components/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/Components/ui/field';
 import { Input } from '@/Components/ui/input';
-import type { AddressDraft } from '@/types/address';
+import type { AddressDraft } from '@/types/geolocation';
 
 const props = defineProps<{
     submitUrl: string;

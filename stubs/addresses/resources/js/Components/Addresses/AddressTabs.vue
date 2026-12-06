@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { cn } from 'cn';
-import type { AddressTab } from '@/types/address';
+import type { AddressTab } from '@/types/geolocation';
 
 defineProps<{
     tabs: AddressTab[];

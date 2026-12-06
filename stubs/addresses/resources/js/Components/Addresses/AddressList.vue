@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check } from '@lucide/vue';
-import type { Address, Key } from '@/types/address';
+import type { Address, Key } from '@/types/geolocation';
 
 defineProps<{
     addresses: Address[];
