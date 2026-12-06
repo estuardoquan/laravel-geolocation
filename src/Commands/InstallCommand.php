@@ -7,30 +7,25 @@ use Illuminate\Console\Command;
 class InstallCommand extends Command
 {
     protected $signature = 'geolocation:install
-                            {--uuid : Add HasUuids to the published models and use UUID keys in the published migration}';
+                            {--uuid : Publish the models with HasUuids, point the config at them and use UUID keys in the published migration}';
 
-    protected $description = 'Publish the geolocation config, migration and models';
+    protected $description = 'Publish the geolocation config and migration';
 
     public function handle(): int
     {
-        foreach (['geolocation-config', 'geolocation-migrations', 'geolocation-models'] as $tag) {
+        $tags = ['geolocation-config', 'geolocation-migrations'];
+
+        if ($this->option('uuid')) {
+            $tags[] = 'geolocation-models';
+        }
+
+        foreach ($tags as $tag) {
             if ($this->call('vendor:publish', ['--tag' => $tag]) !== self::SUCCESS) {
                 $this->components->error("vendor:publish --tag={$tag} failed.");
 
                 return self::FAILURE;
             }
         }
-
-        $config = config_path('geolocation.php');
-
-        if (! file_exists($config)) {
-            $this->components->error('config/geolocation.php was not found.');
-
-            return self::FAILURE;
-        }
-
-        $this->replaceInFile('\EQ\Laravel\Geolocation\Models\Address::class', '\App\Models\Address::class', $config);
-        $this->replaceInFile('\EQ\Laravel\Geolocation\Models\Map::class', '\App\Models\Map::class', $config);
 
         if ($this->option('uuid') && ! $this->configureUuid()) {
             return self::FAILURE;
@@ -42,15 +37,17 @@ class InstallCommand extends Command
     }
 
     /**
-     * UUID keys in the published migration and HasUuids on the published
-     * models that still extend the package models.
+     * UUID keys in the published migration, the published config pointed at
+     * App\Models and HasUuids on the published models that extend the
+     * package models.
      */
     protected function configureUuid(): bool
     {
         $migrations = glob(database_path('migrations/*_create_addresses_tables.php'));
+        $config = config_path('geolocation.php');
 
-        if (empty($migrations)) {
-            $this->components->error('The published migration was not found.');
+        if (empty($migrations) || ! file_exists($config)) {
+            $this->components->error('The published migration or config/geolocation.php was not found.');
 
             return false;
         }
@@ -62,6 +59,9 @@ class InstallCommand extends Command
             $this->replaceInFile('$table->unsignedBigInteger($pivotAddress);', '$table->uuid($pivotAddress);', $migration);
             $this->replaceInFile("\$table->unsignedBigInteger(\$columnNames['model_morph_key']);", "\$table->uuid(\$columnNames['model_morph_key']);", $migration);
         }
+
+        $this->replaceInFile('\EQ\Laravel\Geolocation\Models\Address::class', '\App\Models\Address::class', $config);
+        $this->replaceInFile('\EQ\Laravel\Geolocation\Models\Map::class', '\App\Models\Map::class', $config);
 
         $this->addHasUuids(app_path('Models/Address.php'), 'GeolocationAddress');
         $this->addHasUuids(app_path('Models/Map.php'), 'GeolocationMap');
