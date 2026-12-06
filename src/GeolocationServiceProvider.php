@@ -51,6 +51,11 @@ class GeolocationServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__ . '/../database/migrations/create_addresses_tables.php' => $this->getMigrationFileName('create_addresses_tables.php'),
         ], 'geolocation-migrations');
+
+        $this->publishes([
+            __DIR__ . '/../stubs/models/app/Models/Address.php' => app_path('Models/Address.php'),
+            __DIR__ . '/../stubs/models/app/Models/Map.php' => app_path('Models/Map.php'),
+        ], 'geolocation-models');
     }
 
     protected function registerCommands(): void

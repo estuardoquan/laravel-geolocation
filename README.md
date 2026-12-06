@@ -1,6 +1,6 @@
 # laravel-geolocation
 
-Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `e343cde` (`Config: maps cache without timestamps; README: memory items 1 to 6 written, work item 20 resolved`).
+Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `fcdc6d1` (`geolocation:install, MapFactory, model stubs for UUID ids`).
 
 ## Context
 
@@ -34,9 +34,9 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
   - `up()` forgets `geolocation.cache.key`. `down()` drops `model_has_addresses`, `addresses`, `maps`.
 - `database/factories/AddressFactory.php`: `modelName()` from `geolocation.models.address`; `map_id` from `Map::findOrCreateByPlaceId()` of a generated `ChIJ…` ID; states `line_2()`, `zipcode()`.
 - `database/factories/MapFactory.php`: `modelName()` from `geolocation.models.map`; `place_id` from a generated `ChIJ…` ID; `place_hash` set on `saving`.
-- `src/Commands/InstallCommand.php`: `geolocation:install`. Publishes `geolocation-config` and `geolocation-migrations` (`vendor:publish`, same process). With `--uuid`, in the published copies: `maps.id` and `addresses.id` (`bigIncrements('id'); // map id`, `// address id`) → `uuid('id')->primary()`; `addresses.map_id`, `model_has_addresses` `address_pivot_key` and `model_morph_key` columns: `unsignedBigInteger` → `uuid`; `stubs/models` copied to the application (existing files skipped); `config/geolocation.php` `models.address`, `models.map` → `\App\Models\Address::class`, `\App\Models\Map::class`.
-- `stubs/models/app/Models/` (`Address.php`, `Map.php`): `App\Models\Address` extends `Models\Address`, `App\Models\Map` extends `Models\Map`; `HasUuids`; `#[UseFactory(AddressFactory::class)]`, `#[UseFactory(MapFactory::class)]` (the attribute is read from the model's own class only, `HasFactory::getUseFactoryAttribute()`). Copied by `geolocation:install --uuid` only; no publish tag.
-- `src/GeolocationServiceProvider.php`: publish tags `geolocation-config`, `geolocation-migrations`; singleton `MapRegistrar`; binds `Contracts\Address` to `geolocation.models.address`; declared in `extra.laravel.providers`. `registerCommands()`: `InstallCommand`, in the console only. `loadMigrationsFrom()`, `loadRoutesFrom()`: commented out; the migration runs after publishing (`geolocation-migrations`).
+- `src/Commands/InstallCommand.php`: `geolocation:install`. Publishes `geolocation-config`, `geolocation-migrations` and `geolocation-models` (`vendor:publish`, same process; existing files are not overwritten); `config/geolocation.php` `models.address`, `models.map` → `\App\Models\Address::class`, `\App\Models\Map::class`. With `--uuid`, in the published migration: `maps.id` and `addresses.id` (`bigIncrements('id'); // map id`, `// address id`) → `uuid('id')->primary()`; `addresses.map_id`, `model_has_addresses` `address_pivot_key` and `model_morph_key` columns: `unsignedBigInteger` → `uuid`; `HasUuids` (import and trait) added to `app/Models/Address.php` and `app/Models/Map.php` when the file extends `GeolocationAddress` or `GeolocationMap` and has no `use HasUuids;`; any other file ignored.
+- `stubs/models/app/Models/` (`Address.php`, `Map.php`): `App\Models\Address` extends `Models\Address`, `App\Models\Map` extends `Models\Map`; `#[UseFactory(AddressFactory::class)]`, `#[UseFactory(MapFactory::class)]` (the attribute is read from the model's own class only, `HasFactory::getUseFactoryAttribute()`); no `HasUuids`. Publish tag `geolocation-models` (`app_path('Models/Address.php')`, `app_path('Models/Map.php')`); published by `geolocation:install`.
+- `src/GeolocationServiceProvider.php`: publish tags `geolocation-config`, `geolocation-migrations`, `geolocation-models`; singleton `MapRegistrar`; binds `Contracts\Address` to `geolocation.models.address`; declared in `extra.laravel.providers`. `registerCommands()`: `InstallCommand`, in the console only. `loadMigrationsFrom()`, `loadRoutesFrom()`: commented out; the migration runs after publishing (`geolocation-migrations`).
 - `stubs/addresses/resources/js/` (Vue, TypeScript; 11 files): `Components/Addresses/` (`AddressContainer`, `AddressForm`, `AddressList`, `AddressMap`, `AddressSearch`, `AddressSearchList`, `AddressTabs`), `Components/ui/spinner/` (`Spinner.vue`, `index.ts`), `composables/useGoogleMaps.ts`, `types/geolocation.ts`.
   - Source: [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `stubs/checkout/resources/js/`; `zip_code` → `zipcode`, `@/types/checkout` (`CheckoutAddress`) → `@/types/geolocation` (`Address`).
   - `types/geolocation.ts`: `Key`; `Address` (`map_id`); `AddressDraft` (`place_id`); `AddressTab`; `Map` (`id`, `place_id`, `place_hash`).
@@ -59,8 +59,8 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 - Package `laravel-geolocation`; the address model, table, contract, exceptions, factory and `HasAddresses` named after `Address`; `MapRegistrar` and `RefreshesMapCache` named after `Map`. Cache key `laravel.geolocation.cache`.
 - Namespace `EQ\Laravel\Geolocation`, as `EQ\Laravel\Auth` and `EQ\Laravel\Ecommerce`.
 - Column `zipcode`, not `zip_code`.
-- Ids are big integers by default. UUID ids: `geolocation:install --uuid` (UUID key columns in the published migration; model stubs with `HasUuids`; config `models` pointed at `App\Models`).
-- Application models for UUID ids extend the package models (`stubs/models`), not copies of `src/Models`. Set aside: copying the package model files, as [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `ecommerce:init --uuid` (`InitCommand::configureUuid()`, `e85f1ba`).
+- Ids are big integers by default. UUID ids: `geolocation:install --uuid` (UUID key columns in the published migration; `HasUuids` added to the published models).
+- Application models extend the package models (`stubs/models`, publish tag `geolocation-models`), not copies of `src/Models`. `geolocation:install` publishes them and points `models.address`, `models.map` at `App\Models`; with `--uuid` it adds `HasUuids` to the published models that extend the package models; any other file ignored, no warning. Set aside: copying the package model files, as [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `ecommerce:init --uuid` (`InitCommand::configureUuid()`, `e85f1ba`); model stubs with `HasUuids`, copied by `geolocation:install --uuid` only, no publish tag (`fcdc6d1`).
 - No owner relation: an address is assigned to a model only through `model_has_addresses` (`HasAddresses`).
 - `latitude` and `longitude`: removed.
 - Google places in `maps`, one row per place (unique `place_hash`); several addresses per map. `place_id` is `text`: Google states no maximum length for place IDs ([Place IDs](https://developers.google.com/maps/documentation/places/web-service/place-id)); the InnoDB index key prefix limit is 3072 bytes ([InnoDB Limits](https://dev.mysql.com/doc/refman/8.4/en/innodb-limits.html)), 768 `utf8mb4` characters. The unique key is on `place_hash`, the SHA-256 of `place_id`.
@@ -82,8 +82,8 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 
 ## Work items
 
-6. Install command for `stubs/addresses`: `geolocation:install` publishes the config and migration (with `--uuid`, also the model stubs); no command copies `stubs/addresses`. Status: deferred.
-7. Not referenced in `src`: `AddressAlreadyExists`; [`illuminate/validation`](https://github.com/illuminate/validation) in `require`. `AddressStoreRequest` extends `Illuminate\Foundation\Http\FormRequest`, provided by [`laravel/framework`](https://github.com/laravel/framework) (`require-dev`); [`illuminate/http`](https://github.com/illuminate/http), [`illuminate/routing`](https://github.com/illuminate/routing), [`illuminate/auth`](https://github.com/illuminate/auth) not in `require`. `InstallCommand` extends `Illuminate\Console\Command` ([`illuminate/console`](https://github.com/illuminate/console) not in `require`) and calls `config_path()`, `database_path()`, `base_path()` ([`laravel/framework`](https://github.com/laravel/framework) helpers). No effect in an application with [`laravel/framework`](https://github.com/laravel/framework). Status: warning.
+6. Install command for `stubs/addresses`: `geolocation:install` publishes the config, migration and models; no command copies `stubs/addresses`. Status: deferred.
+7. Not referenced in `src`: `AddressAlreadyExists`; [`illuminate/validation`](https://github.com/illuminate/validation) in `require`. `AddressStoreRequest` extends `Illuminate\Foundation\Http\FormRequest`, provided by [`laravel/framework`](https://github.com/laravel/framework) (`require-dev`); [`illuminate/http`](https://github.com/illuminate/http), [`illuminate/routing`](https://github.com/illuminate/routing), [`illuminate/auth`](https://github.com/illuminate/auth) not in `require`. `InstallCommand` extends `Illuminate\Console\Command` ([`illuminate/console`](https://github.com/illuminate/console) not in `require`) and calls `config_path()`, `database_path()`, `app_path()` ([`laravel/framework`](https://github.com/laravel/framework) helpers). No effect in an application with [`laravel/framework`](https://github.com/laravel/framework). Status: warning.
 9. Tests: the suite does not load; test setup and tests use `owner()`, `owner_morph_key`, `latitude`, `longitude`, `addresses.place_id` and `AddressRegistrar`. `tests/CreateAddressCustomTables.php`: tracked, last changed at `f8156f9` (`latitude`, `longitude`, `addresses.place_id`; no `maps`); rewritten by `TestCase::prepareMigration()` (`file_put_contents()`) on each run. `prepareMigration()` replaces every `bigIncrements` with `uuid`, `maps.id` included; `addresses.map_id` stays `unsignedBigInteger`. `TestCase::getEnvironmentSetUp()` sets `locations.models.location`, not a key of `config/geolocation.php` (present since `6eb6b93`). `tests/TestModels/Address.php`: primary key `address_test_id` (UUID), `SoftDeletes`. Status: parked.
 
 Work items 10 ([`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) settings page) and 11 ([`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) addresses): `ecommerce-website-plan.md`, Phase 6b and Phase 4a.
@@ -95,7 +95,7 @@ Work items 10 ([`estuardoquan/laravel-auth`](https://github.com/estuardoquan/lar
 
 ## Next steps
 
-At `e343cde`:
+At `fcdc6d1`:
 
 | Status | Work items |
 |---|---|
@@ -108,7 +108,7 @@ Not run at `278bd48`: `Action\Address\Detach`, `Action\Address\Delete`, `Action\
 
 Not run at `3e8fdcd`: maps cache with `cache.column_names_except` `created_at`, `updated_at`.
 
-Not run at `e343cde`: `geolocation:install` with and without `--uuid`; `MapFactory`; `stubs/models`. The `--uuid` replacements were applied to copies of the migration and config: every `bigIncrements` and `unsignedBigInteger` replaced; `php -l`: no syntax errors.
+Not run at `fcdc6d1`: `geolocation:install` with and without `--uuid`; publish tag `geolocation-models`; `MapFactory`; `stubs/models`. Applied to copies: the `--uuid` migration replacements (every `bigIncrements` and `unsignedBigInteger` replaced), the config replacements, `addHasUuids()` on both stubs (one `use HasUuids;` after two runs; `php -l`: no syntax errors), on a model not extending the package model and on a missing file (both unchanged).
 
 ## Known issues of `6eb6b93`
 
