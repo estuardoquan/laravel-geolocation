@@ -1,6 +1,6 @@
 # laravel-geolocation
 
-Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `f7438c9` (`geolocation:install publishes the models only with --uuid`).
+Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `73ba921` (`geolocation:install publishes stubs/addresses; work item 6 resolved`).
 
 ## Context
 
@@ -42,11 +42,11 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
   - `types/geolocation.ts`: `Key`; `Address` (`map_id`); `AddressDraft` (`place_id`); `AddressTab`; `Map` (`id`, `place_id`, `place_hash`).
   - Addresses are created from a Google Maps place only: `AddressMap` `toDraft()` sets `place_id` from `place.id`; `AddressForm` submits `place_id`; no manual entry. The `Map` tab and `Add a new address` are disabled when `VITE_GOOGLE_API_KEY` is empty (`googleMapsEnabled`).
   - Requests: `AddressForm` `POST` `submitUrl`; `AddressContainer` `PATCH` `selectUrl`. No update, delete or detach request.
-  - Imports not in `stubs/addresses`: `@/Components/ui/button`, `@/Components/ui/field`, `@/Components/ui/input`; `cn` imported from `'cn'` (`AddressSearchList`, `AddressTabs`, `Spinner`).
-  - npm packages imported: [`@googlemaps/js-api-loader`](https://github.com/googlemaps/js-api-loader) (2.x API: `setOptions()`, `importLibrary()`), [`vue3-google-map`](https://github.com/inocan-group/vue3-google-map), [`@lucide/vue`](https://github.com/lucide-icons/lucide), [`@vueuse/core`](https://github.com/vueuse/vueuse), [`@inertiajs/vue3`](https://github.com/inertiajs/inertia).
+  - Imports not in `stubs/addresses`: `@/Components/ui/button`, `@/Components/ui/field`, `@/Components/ui/input` (shadcn-vue components of the application; [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) `laravel-auth:install vue --typescript`, `stubs/inertia-vue-ts`).
+  - npm packages imported: [`@googlemaps/js-api-loader`](https://github.com/googlemaps/js-api-loader) (2.x API: `setOptions()`, `importLibrary()`), [`vue3-google-map`](https://github.com/inocan-group/vue3-google-map), [`@lucide/vue`](https://github.com/lucide-icons/lucide), [`@vueuse/core`](https://github.com/vueuse/vueuse), [`@inertiajs/vue3`](https://github.com/inertiajs/inertia), [`vue`](https://github.com/vuejs/core), [`cn`](https://github.com/shadcn-ui/cn) (`AddressSearchList`, `AddressTabs`, `Spinner`); global `google.maps.*` types ([`@types/google.maps`](https://github.com/DefinitelyTyped/DefinitelyTyped)) in `useGoogleMaps.ts`, `AddressMap.vue`, `AddressSearchList.vue`.
   - Environment: `VITE_GOOGLE_API_KEY`; `VITE_GOOGLE_MAP_ID` (default `DEMO_MAP_ID`).
   - `AddressMap` initial center: `14.6349`, `-90.5069` (Guatemala City).
-  - Publish tag `geolocation-addresses`: `stubs/addresses/resources/js` → `resource_path('js')`, file by file; files already in the application are kept (`VendorPublishCommand::moveManagedFiles()`, [`laravel/framework`](https://github.com/laravel/framework) `v13.45.0`). Published by `geolocation:install`, with or without `--uuid`. npm packages not added to `package.json`.
+  - Publish tag `geolocation-addresses`: `stubs/addresses/resources/js` → `resource_path('js')`, file by file; files already in the application are kept (`VendorPublishCommand::moveManagedFiles()`, [`laravel/framework`](https://github.com/laravel/framework) `v13.45.0`). Published by `geolocation:install`, with or without `--uuid`. npm packages added to `package.json` by `geolocation:install` (`InstallCommand::updateNodePackages()`).
 - `composer.json`:
   - `require`: `php` `^8.3`; [`illuminate/cache`](https://github.com/illuminate/cache), [`illuminate/contracts`](https://github.com/illuminate/contracts), [`illuminate/database`](https://github.com/illuminate/database), [`illuminate/filesystem`](https://github.com/illuminate/filesystem), [`illuminate/support`](https://github.com/illuminate/support), [`illuminate/validation`](https://github.com/illuminate/validation) `^13.0`.
   - `require-dev`: [`laravel/framework`](https://github.com/laravel/framework) `^13.45`, [`orchestra/testbench`](https://github.com/orchestral/testbench) `^11.3`.
@@ -61,7 +61,7 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 - Column `zipcode`, not `zip_code`.
 - Ids are big integers by default. UUID ids: `geolocation:install --uuid` (UUID key columns in the published migration; `HasUuids` added to the published models).
 - Application models extend the package models (`stubs/models`, publish tag `geolocation-models`), not copies of `src/Models`. `geolocation:install --uuid` publishes them, points `models.address`, `models.map` at `App\Models` and adds `HasUuids` to the published models that extend the package models; any other file ignored, no warning. `geolocation:install` without `--uuid`: no models published, `models` unchanged. Set aside: copying the package model files, as [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) `ecommerce:init --uuid` (`InitCommand::configureUuid()`, `e85f1ba`); model stubs with `HasUuids`, copied by `geolocation:install --uuid` only, no publish tag (`fcdc6d1`); models published and config pointed at `App\Models` on every `geolocation:install` (`74ed5e4`).
-- Address components: `geolocation:install` publishes `stubs/addresses` to `resources/js` (publish tag `geolocation-addresses`), with or without `--uuid`; files already in the application are kept; npm packages are not added to `package.json`.
+- Address components: `geolocation:install` publishes `stubs/addresses` to `resources/js` (publish tag `geolocation-addresses`), with or without `--uuid`; files already in the application are kept. `geolocation:install` adds the npm packages imported by the components and `@types/google.maps` to `package.json` `devDependencies`, including packages also added by [`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) or [`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce); a package already in `dependencies` or `devDependencies` is ignored and keeps its value. Set aside: npm packages not added (`73ba921`); keeping the lowest of two values (npm values include URLs, git, tags, `file:` paths; ranges compared with node-semver `subset`, `intersects`).
 - No owner relation: an address is assigned to a model only through `model_has_addresses` (`HasAddresses`).
 - `latitude` and `longitude`: removed.
 - Google places in `maps`, one row per place (unique `place_hash`); several addresses per map. `place_id` is `text`: Google states no maximum length for place IDs ([Place IDs](https://developers.google.com/maps/documentation/places/web-service/place-id)); the InnoDB index key prefix limit is 3072 bytes ([InnoDB Limits](https://dev.mysql.com/doc/refman/8.4/en/innodb-limits.html)), 768 `utf8mb4` characters. The unique key is on `place_hash`, the SHA-256 of `place_id`.
@@ -83,7 +83,7 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 
 ## Work items
 
-7. Not referenced in `src`: `AddressAlreadyExists`; [`illuminate/validation`](https://github.com/illuminate/validation) in `require`. `AddressStoreRequest` extends `Illuminate\Foundation\Http\FormRequest`, provided by [`laravel/framework`](https://github.com/laravel/framework) (`require-dev`); [`illuminate/http`](https://github.com/illuminate/http), [`illuminate/routing`](https://github.com/illuminate/routing), [`illuminate/auth`](https://github.com/illuminate/auth) not in `require`. `InstallCommand` extends `Illuminate\Console\Command` ([`illuminate/console`](https://github.com/illuminate/console) not in `require`) and calls `config_path()`, `database_path()`, `app_path()` ([`laravel/framework`](https://github.com/laravel/framework) helpers). No effect in an application with [`laravel/framework`](https://github.com/laravel/framework). Status: warning.
+7. Not referenced in `src`: `AddressAlreadyExists`; [`illuminate/validation`](https://github.com/illuminate/validation) in `require`. `AddressStoreRequest` extends `Illuminate\Foundation\Http\FormRequest`, provided by [`laravel/framework`](https://github.com/laravel/framework) (`require-dev`); [`illuminate/http`](https://github.com/illuminate/http), [`illuminate/routing`](https://github.com/illuminate/routing), [`illuminate/auth`](https://github.com/illuminate/auth) not in `require`. `InstallCommand` extends `Illuminate\Console\Command` ([`illuminate/console`](https://github.com/illuminate/console) not in `require`) and calls `config_path()`, `database_path()`, `app_path()`, `base_path()` ([`laravel/framework`](https://github.com/laravel/framework) helpers). No effect in an application with [`laravel/framework`](https://github.com/laravel/framework). Status: warning.
 9. Tests: the suite does not load; test setup and tests use `owner()`, `owner_morph_key`, `latitude`, `longitude`, `addresses.place_id` and `AddressRegistrar`. `tests/CreateAddressCustomTables.php`: tracked, last changed at `f8156f9` (`latitude`, `longitude`, `addresses.place_id`; no `maps`); rewritten by `TestCase::prepareMigration()` (`file_put_contents()`) on each run. `prepareMigration()` replaces every `bigIncrements` with `uuid`, `maps.id` included; `addresses.map_id` stays `unsignedBigInteger`. `TestCase::getEnvironmentSetUp()` sets `locations.models.location`, not a key of `config/geolocation.php` (present since `6eb6b93`). `tests/TestModels/Address.php`: primary key `address_test_id` (UUID), `SoftDeletes`. Status: parked.
 
 Work items 10 ([`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) settings page) and 11 ([`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) addresses): `ecommerce-website-plan.md`, Phase 6b and Phase 4a.
@@ -95,7 +95,7 @@ Work items 10 ([`estuardoquan/laravel-auth`](https://github.com/estuardoquan/lar
 
 ## Next steps
 
-At `f7438c9`:
+At `73ba921`:
 
 | Status | Work items |
 |---|---|
@@ -110,6 +110,8 @@ Not run at `3e8fdcd`: maps cache with `cache.column_names_except` `created_at`, 
 Not run at `74ed5e4`: `geolocation:install` with and without `--uuid`; publish tag `geolocation-models`; `MapFactory`; `stubs/models`. Applied to copies: the `--uuid` migration replacements (every `bigIncrements` and `unsignedBigInteger` replaced), the config replacements, `addHasUuids()` on both stubs (one `use HasUuids;` after two runs; `php -l`: no syntax errors), on a model not extending the package model and on a missing file (both unchanged).
 
 Not run at `f7438c9`: publish tag `geolocation-addresses`; `geolocation:install` with it.
+
+Not run at `73ba921`: `InstallCommand::updateNodePackages()` in an application. Its merge logic applied to sample `package.json` contents (no `package.json`; no `devDependencies`; packages in `dependencies`; packages in `devDependencies` with other versions; non-version values): existing entries kept, missing entries added, `devDependencies` sorted.
 
 ## Known issues of `6eb6b93`
 

@@ -27,6 +27,17 @@ class InstallCommand extends Command
             }
         }
 
+        $this->updateNodePackages([
+            '@googlemaps/js-api-loader' => '^2.1.3',
+            '@inertiajs/vue3' => '^3.11',
+            '@lucide/vue' => '^1.84.0',
+            '@types/google.maps' => '^3.67.0',
+            '@vueuse/core' => '^15.1.0',
+            'cn' => '^0.5.2',
+            'vue' => '^3.5.46',
+            'vue3-google-map' => '^0.27.2',
+        ]);
+
         if ($this->option('uuid') && ! $this->configureUuid()) {
             return self::FAILURE;
         }
@@ -94,6 +105,31 @@ class InstallCommand extends Command
         $model = str_replace("extends {$parent}\n{\n", "extends {$parent}\n{\n    use HasUuids;\n", $model);
 
         file_put_contents($path, $model);
+    }
+
+    /**
+     * Add packages to devDependencies in package.json; a package already listed
+     * in dependencies or devDependencies is ignored and keeps its version.
+     *
+     * @param  array<string, string>  $packages
+     */
+    protected function updateNodePackages(array $packages): void
+    {
+        $path = base_path('package.json');
+
+        if (! file_exists($path)) {
+            return;
+        }
+
+        $json = json_decode(file_get_contents($path), true);
+
+        $existing = ($json['dependencies'] ?? []) + ($json['devDependencies'] ?? []);
+
+        $json['devDependencies'] = ($json['devDependencies'] ?? []) + array_diff_key($packages, $existing);
+
+        ksort($json['devDependencies']);
+
+        file_put_contents($path, json_encode($json, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) . PHP_EOL);
     }
 
     protected function replaceInFile(string $search, string $replace, string $path): void
