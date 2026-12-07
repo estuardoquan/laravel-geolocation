@@ -1,6 +1,6 @@
 # laravel-geolocation
 
-Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `73ba921` (`geolocation:install publishes stubs/addresses; work item 6 resolved`).
+Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/estuardoquan/laravel-geolocation) `a6788aa` (`geolocation:install adds the npm packages of stubs/addresses; existing packages kept`).
 
 ## Context
 
@@ -50,7 +50,7 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 - `composer.json`:
   - `require`: `php` `^8.3`; [`illuminate/cache`](https://github.com/illuminate/cache), [`illuminate/contracts`](https://github.com/illuminate/contracts), [`illuminate/database`](https://github.com/illuminate/database), [`illuminate/filesystem`](https://github.com/illuminate/filesystem), [`illuminate/support`](https://github.com/illuminate/support), [`illuminate/validation`](https://github.com/illuminate/validation) `^13.0`.
   - `require-dev`: [`laravel/framework`](https://github.com/laravel/framework) `^13.45`, [`orchestra/testbench`](https://github.com/orchestral/testbench) `^11.3`.
-  - `description`, `license`: absent (work item 28).
+  - `description`: `laravel geolocation`; `license`: absent (work item 28).
   - `composer.lock`: [`laravel/framework`](https://github.com/laravel/framework) `v13.45.0`, [`orchestra/testbench`](https://github.com/orchestral/testbench) `v11.3.1` ([`orchestra/testbench-core`](https://github.com/orchestral/testbench-core) `v11.6.2`), [`phpunit/phpunit`](https://github.com/sebastianbergmann/phpunit) `13.4.8`. `platform` `php` `^8.3`; [`symfony/*`](https://github.com/symfony/symfony) `v8.2.0` and [`phpunit/phpunit`](https://github.com/sebastianbergmann/phpunit) `13.4.8` require PHP `>=8.4.1`.
 - `phpunit.xml`: suite `Geolocation` (`tests/`). Tests: `tests/AddressRegistrarTest.php` (4), `tests/AddressTest.php` (4), `tests/CacheTest.php` (6); 14 test methods. `tests/TestModels/User.php` uses `OwnsAddresses`, removed at `0134920`; `tests/AddressRegistrarTest.php`, `tests/CacheTest.php` and `tests/TestCase.php` use `AddressRegistrar`, removed at `32296f8`; the suite does not load.
 
@@ -88,19 +88,18 @@ Refs as of 2026-12-06; [`estuardoquan/laravel-geolocation`](https://github.com/e
 
 Work items 10 ([`estuardoquan/laravel-auth`](https://github.com/estuardoquan/laravel-auth) settings page) and 11 ([`estuardoquan/laravel-ecommerce`](https://github.com/estuardoquan/laravel-ecommerce) addresses): `ecommerce-website-plan.md`, Phase 6b and Phase 4a.
 
-23. `model_has_addresses` `model_id` (`column_names.model_morph_key`): `unsignedBigInteger`; `uuid` after `geolocation:install --uuid`; `model_morph_key` changes the column name, not its type. One column type for every owner model: owners with integer keys and owners with UUID keys in one application: not covered. `App\Models\User` under `laravel-auth:install --uuid`: UUID primary key. Status: warning.
 25. Maps cache and transactions: `RefreshesMapCache` forgets the cache on `saved` and `deleted` inside the transaction of `Address\Store` and `Map\Update`, not after commit. A cache load later in the same transaction (a second `Address\Store` inside an outer transaction) writes the uncommitted `maps` row to `cache.store`; after a rollback, `findOrCreateByPlaceId()` returns a map id with no row until the next `Map` save or delete or the end of `cache.expiration_time`. Source reading; not run. Status: unverified.
 27. `src/Http/Requests/AddressStoreRequest.php`: no `max` rule; `city`, `country`, `line_1`, `line_2`, `state`, `zipcode` are `string` columns (length 255, `Schema\Builder::$defaultStringLength`). Status: warning.
-28. `composer.json`: no `description` (`composer validate`: publish error); no `license` (`composer validate`: warning). `composer.lock` in sync with `composer.json`. Status: warning.
+28. `composer.json`: no `license` (`composer validate`: warning). `composer.lock` in sync with `composer.json`. Status: warning.
 
 ## Next steps
 
-At `73ba921`:
+At `a6788aa`:
 
 | Status | Work items |
 |---|---|
 | unverified | 25 |
-| warning | 7, 23, 27, 28 |
+| warning | 7, 27, 28 |
 | parked | 9 |
 
 Not run at `278bd48`: `Action\Address\Detach`, `Action\Address\Delete`, `Action\Map\Update`, `Action\Map\Delete`; `AddressStoreRequest` `zipcode` `nullable` with `stubs/addresses` `AddressForm`; PHPUnit (work item 9).

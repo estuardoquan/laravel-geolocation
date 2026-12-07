@@ -1,5 +1,6 @@
 {
 	"name": "estuardoquan/laravel-geolocation",
+	"description": "laravel geolocation",
 	"require": {
 		"php": "^8.3",
 		"illuminate/cache": "^13.0",
